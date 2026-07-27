@@ -240,6 +240,20 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 
 .ver{margin-left:auto;font-size:10.5px;color:#A8B2BF;}
 
+.tag-abs{font-size:10.5px;font-weight:700;color:#8C6D1F;background:#FBF3DF;
+  border:1px solid #E8D9A8;border-radius:99px;padding:1px 7px;vertical-align:middle;}
+.tag-sub{font-size:10.5px;font-weight:700;color:#2F5D8C;background:#E8F0F9;
+  border:1px solid #BFD6EC;border-radius:99px;padding:1px 7px;vertical-align:middle;}
+.bynote{font-size:11px;color:#2F5D8C;font-weight:600;}
+.absnote{margin-top:8px;font-size:11.5px;color:var(--muted);}
+.abs-card{border:1px solid var(--line);border-radius:11px;padding:12px;margin-bottom:9px;background:var(--surface);}
+.abs-card.on{border-color:#E8D9A8;background:#FDFAF1;}
+.abs-name{font-size:14.5px;font-weight:700;margin-bottom:9px;display:flex;align-items:center;gap:7px;}
+.abs-row{display:flex;align-items:center;gap:6px;margin-top:6px;}
+.abs-lab{flex:0 0 48px;font-size:12.5px;color:var(--muted);font-weight:600;}
+.abs-row .manage-input{flex:1;padding:9px;font-size:13.5px;min-width:0;}
+.abs-row .btn{flex:0 0 auto;padding:9px 12px;font-size:12.5px;}
+
 *:focus-visible{outline:2px solid var(--go);outline-offset:2px;}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 
@@ -249,7 +263,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 <div class="wrap"><div id="app"><div class="loading">불러오는 중…</div></div></div>
 <script>
 /* ===== 팀 공유 체크리스트 · 날짜별 · 본인 확인 ===== */
-const APP_VER = '2026.07.24';
+const APP_VER = '2026.07.27b';
 const API = 'https://api.jsonbin.io/v3/b';
 const COMMON_ITEM = '핸드폰 SMDM 보안 및 스티커 부착 확인';
 const DEFAULT_NOTICE = '보안은 그 무엇보다 우선입니다';
@@ -292,7 +306,7 @@ const seedState = () => ({
     DEFAULT_SLOTS.map(s=>({id:uid(), label:COMMON_ITEM, slot:s.id})),
     DEFAULT_ITEMS.map(l=>({id:uid(), label:l, slot:'s1'}))
   ),
-  people: [], days: {}, pin:'0000', alarm:{from:'', until:''},
+  people: [], days: {}, log: {}, pin:'0000', alarm:{from:'', until:''},
   notice: DEFAULT_NOTICE, notice2: DEFAULT_NOTICE2, siteUrl:'', window: 30,
   title:'현장 보안 체크리스트', rev:1
 });
@@ -350,7 +364,30 @@ const loadMe = () => { ME = store.get('cl_me') || null; };
 const saveMe = id => { ME=id; store.set('cl_me', id); };
 const meValid = () => !!(ME && (state.people||[]).some(p=>p.id===ME));
 const meName = () => { const p=(state.people||[]).find(x=>x.id===ME); return p?p.name:''; };
-const canCheck = pid => ui.admin || pid===ME;
+/* 부재 / 대리 판정 */
+function inRange(d, a, b){
+  if(!a && !b) return false;
+  if(a && d < a) return false;
+  if(b && d > b) return false;
+  return true;
+}
+function personOf(pid){ return (state.people||[]).find(x=>x.id===pid); }
+function isAbsent(pid, date){
+  const p = personOf(pid); if(!p) return false;
+  return inRange(date||ui.date, p.absFrom||'', p.absTo||'');
+}
+function subOf(pid, date){            // 대리자 id (부재 기간에만 유효)
+  const p = personOf(pid); if(!p || !p.sub) return null;
+  if(!isAbsent(pid, date)) return null;
+  return personOf(p.sub) ? p.sub : null;
+}
+function subName(pid){ const s=subOf(pid); const p=s?personOf(s):null; return p?p.name:''; }
+const activePeople = () => (state.people||[]).filter(p=>!isAbsent(p.id) || subOf(p.id));
+function checkedBy(pid, date){
+  return (((state.log||{})[date||ui.date])||{})[pid] || '';
+}
+
+const canCheck = pid => ui.admin || pid===ME || subOf(pid)===ME;
 function winMin(){ const w=(state&&state.window); return (typeof w==='number'&&w>0)?w:30; }
 function hhmm(m){ m=((m%1440)+1440)%1440; return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2); }
 function slotWindow(sid){
@@ -385,7 +422,7 @@ function untilOpenText(sid){
 }
 
 /* ---- 상태 ---- */
-let state = { items:[], people:[], days:{}, pin:'0000', title:'현장 보안 체크리스트', rev:0 };
+let state = { items:[], people:[], days:{}, log:{}, pin:'0000', title:'현장 보안 체크리스트', rev:0 };
 let ui = { admin:false, expanded:{}, ready:false, online:true, justCreated:false,
            setupBusy:false, setupErr:'', joinErr:'', howto:false, toast:null,
            date: todayKey(), slot: DEFAULT_SLOTS[0].id, reorder:false };
@@ -419,6 +456,12 @@ async function jbCreate(seed,key){
 function migrate(s){
   if(!s||!s.items) return s;
   if(!s.days) s.days={};
+  if(!s.log) s.log={};
+  (s.people||[]).forEach(pp=>{
+    if(pp.sub===undefined) pp.sub='';
+    if(pp.absFrom===undefined) pp.absFrom='';
+    if(pp.absTo===undefined) pp.absTo='';
+  });
   if(!s.slots || !s.slots.length){
     s.slots = DEFAULT_SLOTS.map(x=>({id:x.id,label:x.label,short:x.short,time:x.time,from:x.from,to:x.to}));
     s.rev=(s.rev||0)+1;
@@ -455,12 +498,32 @@ function applyAction(s, action, p){
       s.days = s.days||{}; s.days[p.date] = s.days[p.date]||{};
       const c = s.days[p.date][p.personId] = s.days[p.date][p.personId]||{};
       if(p.value) c[p.itemId]=true; else delete c[p.itemId];   // 값을 명시해 중복 적용에도 안전
+      if(p.by){                                   // 대리 체크한 사람 기록
+        s.log = s.log||{}; s.log[p.date] = s.log[p.date]||{};
+        s.log[p.date][p.personId] = p.by;
+      }
       break;
     }
-    case 'addPerson': { const n=(p.name||'').trim(); if(n) s.people.push({id:uid(),name:n}); break; }
+    case 'addPerson': { const n=(p.name||'').trim(); if(n) s.people.push({id:uid(),name:n,sub:'',absFrom:'',absTo:''}); break; }
+    case 'setSub': { const pp=(s.people||[]).find(x=>x.id===p.personId); if(pp) pp.sub=p.sub||''; break; }
+    case 'setAbsence': {
+      const pp=(s.people||[]).find(x=>x.id===p.personId);
+      if(pp && (p.field==='absFrom'||p.field==='absTo')){
+        const v=(p.value||'').trim();
+        pp[p.field] = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+      }
+      break;
+    }
+    case 'clearAbsence': {
+      const pp=(s.people||[]).find(x=>x.id===p.personId);
+      if(pp){ pp.absFrom=''; pp.absTo=''; pp.sub=''; }
+      break;
+    }
     case 'removePerson':
       s.people = s.people.filter(x=>x.id!==p.personId);
+      (s.people||[]).forEach(x=>{ if(x.sub===p.personId) x.sub=''; });
       Object.keys(s.days||{}).forEach(k=>{ delete s.days[k][p.personId]; });
+      Object.keys(s.log||{}).forEach(k=>{ delete s.log[k][p.personId]; });
       break;
     case 'addItem': { const l=(p.label||'').trim(); if(l) s.items.push({id:uid(),label:l,slot:p.slot}); break; }
     case 'addItemAll': {
@@ -701,7 +764,12 @@ function toggleCheck(pid, iid, btn){
 
   noteTruth(ui.date, pid, iid, want);
   patchUI(pid, iid, btn);
-  opBuf.push({action:'toggle', payload:{personId:pid, itemId:iid, date:ui.date, value:want}});
+  const actor = (pid!==ME && meValid()) ? meName() : (pid!==ME && ui.admin ? '관리자' : '');
+  if(actor){
+    state.log = state.log||{}; state.log[ui.date] = state.log[ui.date]||{};
+    state.log[ui.date][pid] = actor;
+  }
+  opBuf.push({action:'toggle', payload:{personId:pid, itemId:iid, date:ui.date, value:want, by:actor}});
   clearTimeout(flushTimer);
   flushTimer = setTimeout(flushOps, 900);
   setSync();
@@ -731,10 +799,11 @@ function patchUI(pid, iid, btn){
       db.textContent = done ? '확인 (모두 준비완료)' : '확인 ('+prog+'/'+tot+' 체크됨)';
     }
   }
-  const ready = (state.people||[]).filter(doneOf).length;
+  const acts = activePeople();
+  const ready = acts.filter(doneOf).length;
   const num = app.querySelector('#ratioNum'); if(num) num.textContent = ready;
   const ht = app.querySelector('#headTrack');
-  if(ht) ht.innerHTML = segInner(state.people.length, ready);
+  if(ht) ht.innerHTML = segInner(acts.length, ready);
   setSync();
 }
 function setSync(){
@@ -1055,7 +1124,9 @@ function render(){
   }
 
   const items = state.items, people = state.people;
-  const readyCount = people.filter(doneOf).length;
+  const actives = activePeople();
+  const readyCount = actives.filter(doneOf).length;
+  const absentCount = people.length - actives.length;
   const isToday = ui.date === todayKey();
   let html = '';
 
@@ -1110,17 +1181,20 @@ function render(){
     }).join('')+'</div>';
   const curSlot=(state.slots||[]).find(s=>s.id===ui.slot);
   html += '<div class="ratio"><span class="ratio-num tabnum" id="ratioNum">'+readyCount+'</span>'
-        + '<span class="ratio-den tabnum">/ '+people.length+'명</span>'
+        + '<span class="ratio-den tabnum">/ '+actives.length+'명</span>'
         + '<span class="ratio-label">'+esc(curSlot?curSlot.label:'')+' 완료</span></div>';
-  html += people.length
-    ? '<div class="track" id="headTrack">'+segInner(people.length, readyCount)+'</div>'
+  html += actives.length
+    ? '<div class="track" id="headTrack">'+segInner(actives.length, readyCount)+'</div>'
     : '<div class="empty-track" id="headTrack"></div>';
+  if(absentCount>0) html += '<div class="absnote">부재 '+absentCount+'명 제외</div>';
   html += '<div class="sync'+(ui.online?'':' off')+'" id="syncBar"><i></i>'
         + (!ui.online
              ? (failCount>0?'저장 재시도 중… (연결 확인)':'연결 오류 · 새로고침 눌러보세요')
              : (pendingCount()>0?'저장 중…':'저장됨 · 최신'))+'</div>';
-  if(meValid()) html += '<div class="mine">내 이름: <b>'+esc(meName())+'</b>'
-        + '<button data-act="change-me">변경</button>'
+  html += '<div class="mine">'
+        + (meValid()
+            ? '내 이름: <b>'+esc(meName())+'</b><button data-act="change-me">변경</button>'
+            : '')
         + '<span class="ver">v'+APP_VER+'</span></div>';
   {
     const win=slotWindow();
@@ -1158,10 +1232,20 @@ function render(){
       const prog=progressOf(p), done=doneOf(p), open=!!ui.expanded[p.id], c=checksOf(p.id);
       const its=slotItems(), tot=its.length;
       html += '<div class="card'+(done?' done':'')+'" data-card="'+p.id+'">';
+      const absent = isAbsent(p.id), sid = subOf(p.id), byName = checkedBy(p.id);
       html += '<div class="card-head" data-act="expand" data-id="'+p.id+'">'
-            + '<span class="name">'+esc(p.name)+(p.id===ME?' <span class="tag-me">나</span>':'')+'</span>'
-            + '<div class="card-meter">'+segTrack(tot,prog)+'<span class="prog tabnum">'+prog+' / '+tot+'</span>'+slotDotsHTML(p)+'</div>';
-      if(done) html += '<span class="badge">준비완료</span>';
+            + '<span class="name">'+esc(p.name)
+            + (p.id===ME?' <span class="tag-me">나</span>':'')
+            + (absent?' <span class="tag-abs">부재</span>':'')
+            + (sid?' <span class="tag-sub">대리 '+esc(subName(p.id))+'</span>':'')
+            + '</span>'
+            + '<div class="card-meter">'
+            + ((absent && !sid)
+                ? '<span class="prog" style="color:var(--muted);">부재 · 집계 제외</span>'
+                : segTrack(tot,prog)+'<span class="prog tabnum">'+prog+' / '+tot+'</span>'
+                  + (byName?'<span class="bynote">'+esc(byName)+' 확인</span>':'')+slotDotsHTML(p))
+            + '</div>';
+      if(done && !(absent && !sid)) html += '<span class="badge">준비완료</span>';
       if(ui.admin) html += '<button class="xbtn" data-act="rm-person" data-id="'+p.id+'" aria-label="삭제">×</button>';
       html += '<span class="chev'+(open?' open':'')+'">'+CHEV+'</span></div>';
       if(open){
@@ -1170,7 +1254,7 @@ function render(){
           html += '<div style="color:var(--muted);font-size:13px;padding:10px 4px;">이 시간대에 등록된 항목이 없어요.<br>관리자 모드에서 추가하세요.</div>';
         } else {
           its.forEach((it,ii)=>{
-            const on=!!c[it.id], lock=!canCheck(p.id) || !slotOpen();
+            const on=!!c[it.id], lock=!canCheck(p.id) || !slotOpen() || (absent && !sid);
             if(ui.reorder && ui.admin && !lock){
               html += '<div class="reorder-row"><span class="reorder-lab">'+esc(it.label)+'</span>'
                     + '<button class="ord" data-act="mv" data-id="'+it.id+'" data-dir="-1"'+(ii===0?' disabled':'')+'>▲</button>'
@@ -1186,13 +1270,19 @@ function render(){
             html += '<div class="done-row">';
             if(!(ui.reorder && ui.admin)){
               html += '<button class="done-btn'+(done?'':' part')+'" data-act="confirm" data-id="'+p.id+'">'
-                    + (done?'확인 (이 시간대 완료)':'확인 ('+prog+'/'+tot+' 체크됨)')+'</button>';
+                    + (sid&&sid===ME ? '대리 확인 ('+prog+'/'+tot+')'
+                       : (done?'확인 (이 시간대 완료)':'확인 ('+prog+'/'+tot+' 체크됨)'))+'</button>';
             }
             if(ui.admin){
               html += '<button class="reorder-btn'+(ui.reorder?' on':'')+'" data-act="reorder">'
                     + (ui.reorder?'순서 편집 끝내기':'순서 바꾸기 (관리자)')+'</button>';
             }
             html += '</div>';
+          } else if(absent && !sid){
+            const pp=personOf(p.id);
+            html += '<div class="done-row"><div class="lock-note">부재 중이에요'
+                  + ((pp&&pp.absFrom)?'<br><b>'+esc(pp.absFrom)+' ~ '+esc(pp.absTo||'')+'</b>':'')
+                  + '<br>집계에서 제외됩니다</div></div>';
           } else if(!canCheck(p.id)){
             html += '<div class="done-row"><div class="lock-note">본인만 체크할 수 있어요</div></div>';
           } else {
@@ -1217,6 +1307,27 @@ function render(){
     html += '<div class="panel"><h3>인원 관리</h3><div class="panel-sec first"><div class="add">'
           + '<input class="manage-input" id="newPerson" placeholder="이름 입력">'
           + '<button class="btn" data-act="add-person">추가</button></div></div>';
+    html += '<h3>휴가 · 대리자 설정</h3><div class="panel-sec">'
+          + '<div class="slot-note">휴가 기간을 넣으면 그 기간에 <b>집계에서 제외</b>됩니다. '
+          + '대리자를 지정하면 그 사람이 대신 체크할 수 있고, 누가 확인했는지 기록에 남아요.</div>';
+    people.forEach(pp=>{
+      const act = isAbsent(pp.id);
+      html += '<div class="abs-card'+(act?' on':'')+'">'
+            + '<div class="abs-name">'+esc(pp.name)+(act?'<span class="tag-abs">부재 중</span>':'')+'</div>'
+            + '<div class="abs-row"><span class="abs-lab">휴가</span>'
+            + '<input class="manage-input" type="date" data-act="abs-from" data-id="'+pp.id+'" value="'+esc(pp.absFrom||'')+'">'
+            + '<span class="span-tilde">~</span>'
+            + '<input class="manage-input" type="date" data-act="abs-to" data-id="'+pp.id+'" value="'+esc(pp.absTo||'')+'"></div>'
+            + '<div class="abs-row"><span class="abs-lab">대리자</span>'
+            + '<select class="manage-input" data-act="set-sub" data-id="'+pp.id+'">'
+            + '<option value="">— 지정 안 함 —</option>'
+            + people.filter(x=>x.id!==pp.id).map(x=>
+                '<option value="'+x.id+'"'+((pp.sub===x.id)?' selected':'')+'>'+esc(x.name)+'</option>').join('')
+            + '</select>'
+            + '<button class="btn ghost" data-act="clear-abs" data-id="'+pp.id+'">해제</button></div>'
+            + '</div>';
+    });
+    html += '</div>';
     const sName = curSlot?curSlot.label:'';
     html += '<h3>체크 항목 관리 · '+esc(sName)+'</h3><div class="panel-sec">'
           + '<div class="slot-note">위 시간대 탭에서 단계를 고른 뒤 항목을 추가하세요. 항목은 선택한 단계에만 적용됩니다.</div>'
@@ -1367,6 +1478,7 @@ app.addEventListener('click', e=>{
     case 'day': ui.date = shiftKey(ui.date, parseInt(el.getAttribute('data-dir'),10)); render(); break;
     case 'go-today': ui.date = todayKey(); ui.slot = autoSlot(); render(); break;
     case 'slot': ui.slot = id; render(); break;
+    case 'clear-abs': mutate('clearAbsence',{personId:id}); flashToast('해제했습니다'); break;
     case 'reset-spans': mutate('resetSpans',{}); flashToast('기본 구간으로 되돌렸습니다'); break;
     case 'reset-times': mutate('setSlotTimes',{}); flashToast('기본 시각으로 적용했습니다'); break;
     case 'clear-slot': {
@@ -1457,6 +1569,9 @@ app.addEventListener('change', e=>{
   const act = el.getAttribute('data-act');
   if(act==='rename') mutate('renameItem',{itemId:el.getAttribute('data-id'), label:el.value}, false);
   else if(act==='slot-name') mutate('renameSlot',{slot:ui.slot, label:el.value});
+  else if(act==='abs-from') mutate('setAbsence',{personId:el.getAttribute('data-id'), field:'absFrom', value:el.value});
+  else if(act==='abs-to') mutate('setAbsence',{personId:el.getAttribute('data-id'), field:'absTo', value:el.value});
+  else if(act==='set-sub') mutate('setSub',{personId:el.getAttribute('data-id'), sub:el.value});
   else if(act==='slot-time') mutate('setSlotTime',{slot:el.getAttribute('data-id'), time:el.value});
   else if(act==='win-min') mutate('setWindow',{min:el.value});
   else if(act==='span-from') mutate('setSlotSpan',{slot:el.getAttribute('data-id'), field:'from', value:el.value});
