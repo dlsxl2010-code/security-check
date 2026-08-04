@@ -254,6 +254,13 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 .abs-row .manage-input{flex:1;padding:9px;font-size:13.5px;min-width:0;}
 .abs-row .btn{flex:0 0 auto;padding:9px 12px;font-size:12.5px;}
 
+.notice-row{display:flex;gap:8px;margin-top:14px;}
+.notice-send{flex:1;font-size:14px;padding:13px 10px;}
+.notice-copy{flex:0 0 76px;font-size:13px;padding:13px 8px;}
+.notice-area{width:100%;height:220px;font-size:13px;line-height:1.6;color:var(--ink);
+  border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--paper);
+  font-family:inherit;resize:none;outline:none;}
+
 *:focus-visible{outline:2px solid var(--go);outline-offset:2px;}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 
@@ -263,7 +270,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 <div class="wrap"><div id="app"><div class="loading">불러오는 중…</div></div></div>
 <script>
 /* ===== 팀 공유 체크리스트 · 날짜별 · 본인 확인 ===== */
-const APP_VER = '2026.07.27b';
+const APP_VER = '2026.07.27e';
 const API = 'https://api.jsonbin.io/v3/b';
 const COMMON_ITEM = '핸드폰 SMDM 보안 및 스티커 부착 확인';
 const DEFAULT_NOTICE = '보안은 그 무엇보다 우선입니다';
@@ -424,7 +431,7 @@ function untilOpenText(sid){
 /* ---- 상태 ---- */
 let state = { items:[], people:[], days:{}, log:{}, pin:'0000', title:'현장 보안 체크리스트', rev:0 };
 let ui = { admin:false, expanded:{}, ready:false, online:true, justCreated:false,
-           setupBusy:false, setupErr:'', joinErr:'', howto:false, toast:null,
+           setupBusy:false, setupErr:'', joinErr:'', howto:false, toast:null, noticeText:null,
            date: todayKey(), slot: DEFAULT_SLOTS[0].id, reorder:false };
 let pinModal = false, pinErr = false;
 
@@ -653,15 +660,23 @@ Object.defineProperty(window, 'pending', { get: ()=>pendingCount() });
 
 /* 새 항목 생성처럼 id가 새로 만들어지는 동작은 서버 응답을 기다림 */
 const INSTANT = {toggle:1, moveItem:1, renameItem:1, removeItem:1, removePerson:1,
-                 setTitle:1, setNotice:1, setPin:1, setSlotTime:1, setSlotTimes:1,
-                 setAlarmRange:1, setSiteUrl:1, renameSlot:1, clearDay:1, clearSlot:1};
+                 setTitle:1, setNotice:1, setNotice2:1, setPin:1, setSlotTime:1, setSlotTimes:1,
+                 setAlarmRange:1, setSiteUrl:1, renameSlot:1, clearDay:1, clearSlot:1,
+                 setWindow:1, setSlotSpan:1, resetSpans:1,
+                 setAbsence:1, setSub:1, clearAbsence:1};
+
+/* 화면을 다시 그려야만 결과가 보이는 동작들 (순서 이동·삭제 등) */
+const NEEDS_RENDER = {moveItem:1, removeItem:1, removePerson:1,
+                      clearAbsence:1, resetSpans:1, setSlotTimes:1,
+                      clearDay:1, clearSlot:1};
 
 function mutate(action, payload, quick){
   const p = payload||{};
   opBuf.push({action, payload:p});
   if(INSTANT[action]){
-    applyAction(state, action, p);   // 누른 즉시 화면에 반영
-    if(action!=='toggle') render();
+    applyAction(state, action, p);   // 누른 즉시 데이터에 반영
+    // 입력칸·선택창에 이미 값이 보이는 동작은 다시 그리지 않음 (선택 중 닫힘 방지)
+    if(NEEDS_RENDER[action]) render();
   }
   clearTimeout(flushTimer);
   flushTimer = setTimeout(flushOps, quick===false ? 900 : 250);
@@ -709,7 +724,9 @@ async function flushOps(){
   }
   flushing = false;
   if(opBuf.length && done){ clearTimeout(flushTimer); flushTimer = setTimeout(flushOps, 250); }
-  render();
+  // 관리자가 편집 중이면 화면을 다시 그리지 않음 (입력값·포커스 유지)
+  const needsRender = batch.some(o=>!INSTANT[o.action]);
+  if(ui.admin && !needsRender) setSync(); else render();
 }
 async function loadState(){
   if(!isConfigured() || pendingCount()>0) return;
@@ -1022,6 +1039,50 @@ function downloadICS(){
   } catch(e){ showToast('알림 파일 생성 실패'); }
 }
 
+/* ---- 팀원 공지문 ---- */
+function buildNoticeText(){
+  const sl = (state.slots||[]).find(s=>s.id===ui.slot);
+  const its = slotItems();
+  const win = slotWindow();
+  let t = '[' + (sl?sl.label:'') + ' 보안 점검] ' + labelOf(ui.date) + '\n';
+  if(win) t += '점검 시간 ' + win.text + '\n';
+  t += '\n';
+  if(its.length){
+    its.forEach((it,i)=>{ t += (i+1) + '. ' + it.label + '\n'; });
+  } else {
+    t += '(등록된 점검 항목이 없습니다)\n';
+  }
+  if(state.notice) t += '\n' + state.notice;   // 팀장용 둘째 줄은 제외
+  return t;
+}
+async function shareNotice(){
+  const text = buildNoticeText();
+  if(navigator.share){
+    try { await navigator.share({text:text}); return; }
+    catch(e){ if(e && e.name==='AbortError') return; }
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    try { await navigator.clipboard.writeText(text); flashToast('공지문을 복사했어요'); return; }
+    catch(e){}
+  }
+  ui.noticeText = text; render();
+}
+async function copyNotice(){
+  const text = buildNoticeText();
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    try { await navigator.clipboard.writeText(text); flashToast('공지문을 복사했어요'); return; }
+    catch(e){}
+  }
+  ui.noticeText = text; render();
+}
+function noticeModalHTML(){
+  return '<div class="modal-bg" data-act="notice-bg"><div class="modal" style="max-width:400px;">'
+    + '<h4>팀원 공지문</h4><p>아래 내용을 길게 눌러 복사하세요.</p>'
+    + '<textarea class="notice-area" readonly onclick="this.select()">'+esc(ui.noticeText)+'</textarea>'
+    + '<div class="modal-actions"><button class="btn" data-act="notice-close" style="width:100%;">닫기</button></div>'
+    + '</div></div>';
+}
+
 /* ---- 홈 화면 추가 ---- */
 let deferredPrompt = null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredPrompt=e; });
@@ -1201,6 +1262,9 @@ function render(){
     if(win) html += '<div class="winnote'+(slotOpen()?' open':'')+'">체크 가능 시간 <b>'+esc(win.text)+'</b>'
                   + (slotOpen()? ' · 지금 체크할 수 있어요' : ' · '+esc(untilOpenText()))+'</div>';
   }
+  html += '<div class="notice-row">'
+        + '<button class="btn notice-send" data-act="share-notice">팀원 공지문 보내기</button>'
+        + '<button class="btn ghost notice-copy" data-act="copy-notice">복사</button></div>';
   html += '<div class="setup-row">';
   if(!isStandalone()) html += '<button class="btn ghost" data-act="install">홈 화면에 추가</button>';
   html += '<button class="btn ghost" data-act="ics">알림 받기 (월~토)</button></div>';
@@ -1418,6 +1482,7 @@ function render(){
 
   if(pinModal) html += pinModalHTML();
   if(ui.howto) html += howtoHTML();
+  if(ui.noticeText) html += noticeModalHTML();
   if(ui.toast) html += '<div class="toast">'+esc(ui.toast)+'</div>';
 
   const keepY = window.scrollY || document.documentElement.scrollTop || 0;
@@ -1490,6 +1555,10 @@ app.addEventListener('click', e=>{
       if(confirm(labelOf(ui.date)+'의 체크를 모두 지울까요?')){ forgetTruthFor(ui.date); mutate('clearDay',{date:ui.date}); }
       break;
     case 'refresh': loadState(); break;
+    case 'share-notice': shareNotice(); break;
+    case 'copy-notice': copyNotice(); break;
+    case 'notice-close': ui.noticeText=null; render(); break;
+    case 'notice-bg': if(e.target===el){ ui.noticeText=null; render(); } break;
     case 'install': doInstall(); break;
     case 'ics': downloadICS(); break;
     case 'howto-close': ui.howto=false; render(); break;
@@ -1614,7 +1683,7 @@ let lastOpen = null;
 setInterval(()=>{
   if(!isConfigured() || !ui.ready) return;
   const o = slotOpen();
-  if(lastOpen !== null && lastOpen !== o && !isEditing()) render();
+  if(lastOpen !== null && lastOpen !== o && !isEditing() && !ui.admin) render();
   lastOpen = o;
 }, 20000);
 setInterval(()=>{
