@@ -261,6 +261,14 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
   border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--paper);
   font-family:inherit;resize:none;outline:none;}
 
+.alarm-chk{flex:none;display:inline-flex;align-items:center;cursor:pointer;}
+.alarm-chk input{position:absolute;opacity:0;width:0;height:0;}
+.alarm-chk span{width:22px;height:22px;border-radius:7px;border:2px solid #C6CDD6;
+  background:var(--surface);display:block;transition:.15s;position:relative;}
+.alarm-chk input:checked + span{background:var(--go);border-color:var(--go);}
+.alarm-chk input:checked + span::after{content:'';position:absolute;left:6px;top:2px;
+  width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg);}
+
 *:focus-visible{outline:2px solid var(--go);outline-offset:2px;}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 
@@ -270,18 +278,18 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 <div class="wrap"><div id="app"><div class="loading">불러오는 중…</div></div></div>
 <script>
 /* ===== 팀 공유 체크리스트 · 날짜별 · 본인 확인 ===== */
-const APP_VER = '2026.07.27e';
+const APP_VER = '2026.08.02c';
 const API = 'https://api.jsonbin.io/v3/b';
 const COMMON_ITEM = '핸드폰 SMDM 보안 및 스티커 부착 확인';
 const DEFAULT_NOTICE = '보안은 그 무엇보다 우선입니다';
 const DEFAULT_NOTICE2 = '팀장들은 단계별로 팀원들 보안 점검 해주시기 바랍니다';
 const DEFAULT_ITEMS = ['여권사본','식권','핸드폰','이어폰','썬크림','양산우산'];
 const DEFAULT_SLOTS = [
-  {id:'s1', label:'출근 전',      short:'출근', time:'06:40', from:'06:30', to:'07:30'},
-  {id:'s2', label:'오전 휴식시간', short:'오전', time:'09:25', from:'08:55', to:'09:55'},
-  {id:'s3', label:'점심시간',      short:'점심', time:'11:30', from:'11:00', to:'12:00'},
-  {id:'s4', label:'오후 휴식시간', short:'오후', time:'14:55', from:'14:25', to:'15:25'},
-  {id:'s5', label:'퇴근 전',      short:'퇴근', time:'16:55', from:'16:30', to:'17:00'}
+  {id:'s1', label:'출근 전',      short:'출근', time:'06:40', from:'06:30', to:'07:30', alarm:true},
+  {id:'s2', label:'오전 휴식시간', short:'오전', time:'09:25', from:'08:55', to:'09:55', alarm:false},
+  {id:'s3', label:'점심시간',      short:'점심', time:'11:30', from:'11:00', to:'12:00', alarm:false},
+  {id:'s4', label:'오후 휴식시간', short:'오후', time:'14:55', from:'14:25', to:'15:25', alarm:false},
+  {id:'s5', label:'퇴근 전',      short:'퇴근', time:'16:55', from:'16:30', to:'17:00', alarm:false}
 ];
 function toMin(t){
   const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');
@@ -308,7 +316,7 @@ const labelOf = k => { const d=keyToDate(k); return (d.getMonth()+1)+'월 '+d.ge
 const shiftKey = (k,n) => { const d=keyToDate(k); d.setDate(d.getDate()+n); return dkey(d); };
 
 const seedState = () => ({
-  slots: DEFAULT_SLOTS.map(s=>({id:s.id,label:s.label,short:s.short,time:s.time,from:s.from,to:s.to})),
+  slots: DEFAULT_SLOTS.map(s=>({id:s.id,label:s.label,short:s.short,time:s.time,from:s.from,to:s.to,alarm:s.alarm})),
   items: [].concat(
     DEFAULT_SLOTS.map(s=>({id:uid(), label:COMMON_ITEM, slot:s.id})),
     DEFAULT_ITEMS.map(l=>({id:uid(), label:l, slot:'s1'}))
@@ -468,9 +476,10 @@ function migrate(s){
     if(pp.sub===undefined) pp.sub='';
     if(pp.absFrom===undefined) pp.absFrom='';
     if(pp.absTo===undefined) pp.absTo='';
+    if(pp.email===undefined) pp.email='';
   });
   if(!s.slots || !s.slots.length){
-    s.slots = DEFAULT_SLOTS.map(x=>({id:x.id,label:x.label,short:x.short,time:x.time,from:x.from,to:x.to}));
+    s.slots = DEFAULT_SLOTS.map(x=>({id:x.id,label:x.label,short:x.short,time:x.time,from:x.from,to:x.to,alarm:x.alarm}));
     s.rev=(s.rev||0)+1;
   }
   s.slots.forEach((sl,i)=>{ if(!sl.time) sl.time=(DEFAULT_SLOTS[i]||{}).time||'09:00'; });
@@ -483,6 +492,7 @@ function migrate(s){
     const d = DEFAULT_SLOTS[i] || {};
     if(!sl.from) sl.from = d.from || '';
     if(!sl.to)   sl.to   = d.to   || '';
+    if(sl.alarm===undefined) sl.alarm = !!d.alarm;   // 기본: 출근 전만 알림
   });
   s.items.forEach(it=>{ if(!it.slot) it.slot = s.slots[0].id; });   // 예전 항목은 첫 단계로
   let moved=false; const t=todayKey();
@@ -513,6 +523,7 @@ function applyAction(s, action, p){
     }
     case 'addPerson': { const n=(p.name||'').trim(); if(n) s.people.push({id:uid(),name:n,sub:'',absFrom:'',absTo:''}); break; }
     case 'setSub': { const pp=(s.people||[]).find(x=>x.id===p.personId); if(pp) pp.sub=p.sub||''; break; }
+    case 'setEmail': { const pp=(s.people||[]).find(x=>x.id===p.personId); if(pp) pp.email=(p.email||'').trim(); break; }
     case 'setAbsence': {
       const pp=(s.people||[]).find(x=>x.id===p.personId);
       if(pp && (p.field==='absFrom'||p.field==='absTo')){
@@ -590,6 +601,11 @@ function applyAction(s, action, p){
     case 'setNotice': s.notice = p.notice||''; break;
     case 'setNotice2': s.notice2 = p.notice||''; break;
     case 'setSiteUrl': s.siteUrl = (p.url||'').trim(); break;
+    case 'setSlotAlarm': {
+      const sl=(s.slots||[]).find(x=>x.id===p.slot);
+      if(sl) sl.alarm = !!p.on;
+      break;
+    }
     case 'setSlotSpan': {
       const sl=(s.slots||[]).find(x=>x.id===p.slot);
       if(sl && (p.field==='from'||p.field==='to')){
@@ -662,8 +678,8 @@ Object.defineProperty(window, 'pending', { get: ()=>pendingCount() });
 const INSTANT = {toggle:1, moveItem:1, renameItem:1, removeItem:1, removePerson:1,
                  setTitle:1, setNotice:1, setNotice2:1, setPin:1, setSlotTime:1, setSlotTimes:1,
                  setAlarmRange:1, setSiteUrl:1, renameSlot:1, clearDay:1, clearSlot:1,
-                 setWindow:1, setSlotSpan:1, resetSpans:1,
-                 setAbsence:1, setSub:1, clearAbsence:1};
+                 setWindow:1, setSlotSpan:1, resetSpans:1, setSlotAlarm:1,
+                 setAbsence:1, setSub:1, clearAbsence:1, setEmail:1};
 
 /* 화면을 다시 그려야만 결과가 보이는 동작들 (순서 이동·삭제 등) */
 const NEEDS_RENDER = {moveItem:1, removeItem:1, removePerson:1,
@@ -1006,6 +1022,7 @@ function buildICS(){
 
   let out = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//checklist//KO','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
   (state.slots||[]).forEach((s,i)=>{
+    if(!s.alarm) return;                      // 알림 켠 단계만
     const t=(s.time||'09:00').split(':');
     const hhmm = pad2(+t[0])+pad2(+t[1])+'00';
     out = out.concat([
@@ -1372,12 +1389,15 @@ function render(){
           + '<input class="manage-input" id="newPerson" placeholder="이름 입력">'
           + '<button class="btn" data-act="add-person">추가</button></div></div>';
     html += '<h3>휴가 · 대리자 설정</h3><div class="panel-sec">'
-          + '<div class="slot-note">휴가 기간을 넣으면 그 기간에 <b>집계에서 제외</b>됩니다. '
-          + '대리자를 지정하면 그 사람이 대신 체크할 수 있고, 누가 확인했는지 기록에 남아요.</div>';
+          + '<div class="slot-note">이메일을 넣으면 마감 전 <b>미완료자에게만 자동 안내 메일</b>이 갑니다. '
+          + '휴가 기간을 넣으면 그 기간엔 집계에서 제외되고, 대리자를 지정하면 대신 체크할 수 있어요.</div>';
     people.forEach(pp=>{
       const act = isAbsent(pp.id);
       html += '<div class="abs-card'+(act?' on':'')+'">'
             + '<div class="abs-name">'+esc(pp.name)+(act?'<span class="tag-abs">부재 중</span>':'')+'</div>'
+            + '<div class="abs-row"><span class="abs-lab">이메일</span>'
+            + '<input class="manage-input" type="email" inputmode="email" data-act="set-email" data-id="'+pp.id+'" '
+            + 'value="'+esc(pp.email||'')+'" placeholder="name@company.com"></div>'
             + '<div class="abs-row"><span class="abs-lab">휴가</span>'
             + '<input class="manage-input" type="date" data-act="abs-from" data-id="'+pp.id+'" value="'+esc(pp.absFrom||'')+'">'
             + '<span class="span-tilde">~</span>'
@@ -1415,9 +1435,13 @@ function render(){
           + '<input class="manage-input" data-act="notice2" value="'+esc(state.notice2||'')+'" style="width:100%;" placeholder="둘째 줄 (예: 팀장들은 단계별로 …)"></div>';
     html += '<h3>단계별 알림 시각</h3><div class="panel-sec">'
           + '<div class="slot-note">여기서 정한 시각으로 캘린더 알림이 만들어져요. 일요일은 울리지 않아요. 시각을 바꾼 뒤에는 팀원이 <b>알림 받기</b>를 다시 눌러 등록해야 해요.</div>';
+    html += '<div class="slot-note">체크를 켠 단계만 폰 캘린더 알림이 울려요. 나머지는 메일로 안내됩니다.</div>';
     (state.slots||[]).forEach(s=>{
-      html += '<div class="manage-row"><span class="slot-lab">'+esc(s.label)+'</span>'
-            + '<input class="manage-input" type="time" data-act="slot-time" data-id="'+s.id+'" value="'+esc(s.time||'')+'" style="flex:0 0 130px;"></div>';
+      html += '<div class="manage-row">'
+            + '<label class="alarm-chk"><input type="checkbox" data-act="slot-alarm" data-id="'+s.id+'"'
+            + (s.alarm?' checked':'')+'><span></span></label>'
+            + '<span class="slot-lab">'+esc(s.label)+'</span>'
+            + '<input class="manage-input" type="time" data-act="slot-time" data-id="'+s.id+'" value="'+esc(s.time||'')+'" style="flex:0 0 120px;"></div>';
     });
     const al=state.alarm||{};
     html += '<div class="slot-note" style="margin-top:14px;">알림이 울릴 <b>기간</b>입니다. 종료일을 비워두면 계속 울려요.</div>'
@@ -1641,6 +1665,8 @@ app.addEventListener('change', e=>{
   else if(act==='abs-from') mutate('setAbsence',{personId:el.getAttribute('data-id'), field:'absFrom', value:el.value});
   else if(act==='abs-to') mutate('setAbsence',{personId:el.getAttribute('data-id'), field:'absTo', value:el.value});
   else if(act==='set-sub') mutate('setSub',{personId:el.getAttribute('data-id'), sub:el.value});
+  else if(act==='set-email') mutate('setEmail',{personId:el.getAttribute('data-id'), email:el.value});
+  else if(act==='slot-alarm') mutate('setSlotAlarm',{slot:el.getAttribute('data-id'), on:el.checked});
   else if(act==='slot-time') mutate('setSlotTime',{slot:el.getAttribute('data-id'), time:el.value});
   else if(act==='win-min') mutate('setWindow',{min:el.value});
   else if(act==='span-from') mutate('setSlotSpan',{slot:el.getAttribute('data-id'), field:'from', value:el.value});
