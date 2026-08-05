@@ -8,9 +8,16 @@ on:
   workflow_dispatch:          # 수동 실행 버튼
     inputs:
       test:
-        description: '테스트 발송 (시간 무시하고 관리자에게 1통)'
+        description: '테스트 발송 (시간 무시하고 즉시 발송)'
         type: boolean
         default: true
+      target:
+        description: '테스트 받을 대상'
+        type: choice
+        default: 'admin'
+        options:
+          - admin
+          - all
 
 jobs:
   remind:
@@ -24,6 +31,7 @@ jobs:
       MAIL_PASS: ${{ secrets.MAIL_PASS }}
       ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
       FORCE_TEST: ${{ inputs.test }}
+      TEST_TARGET: ${{ inputs.target }}
     steps:
       - name: 메일 라이브러리 설치
         run: npm install nodemailer --no-save --silent
@@ -112,6 +120,28 @@ jobs:
                 '자동 알림이 정상 연결되었습니다.\n' + dstr + ' ' + hhmm(mNow) + ' 기준\n\n'
                 + lines.join('\n\n') + '\n\n(이 메일은 테스트 발송이며 실제 알림 시각과 무관합니다)' + (s.siteUrl ? '\n' + s.siteUrl : ''));
               console.log('테스트 메일 발송 완료 →', ADMIN);
+
+              if (String(process.env.TEST_TARGET) === 'all') {
+                let ok = 0, skip = 0;
+                for (const p of (s.people || [])) {
+                  if (!isMail(p.email)) { skip++; console.log('메일 미등록 →', p.name); continue; }
+                  await send(p.email, '[안내] 보안 체크 알림 시작',
+                    p.name + ' 님,\n\n' +
+                    '보안 체크 자동 안내 메일이 연결되었습니다.\n' +
+                    '앞으로 각 단계 마감 10분 전, 아직 체크하지 않으셨을 때만 메일이 갑니다.\n' +
+                    '(모두 체크하셨다면 메일은 오지 않습니다)\n\n' +
+                    '[단계별 마감]\n' +
+                    (s.slots || []).map(x => {
+                      let e = toMin(x.to);
+                      if (e === null) { const t0 = toMin(x.time); e = (t0 === null) ? null : t0 + w0; }
+                      return '· ' + x.label + ' — ' + (e === null ? '?' : hhmm(e)) + ' 까지';
+                    }).join('\n') +
+                    '\n\n(이 메일은 최초 안내용 테스트 발송입니다)' +
+                    (s.siteUrl ? '\n\n바로가기: ' + s.siteUrl : ''));
+                  ok++;
+                }
+                console.log('전원 테스트 발송 →', ok, '건 / 미등록', skip, '건');
+              }
               return;
             }
 
