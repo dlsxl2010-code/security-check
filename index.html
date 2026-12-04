@@ -184,7 +184,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 .stab.cur{color:#fff;background:var(--ink);border-color:var(--ink);}
 .stab.cur.ok{background:var(--go);border-color:var(--go);color:#fff;}
 /* 단계 진행 점 */
-.sdots{display:flex;gap:3px;margin-top:2px;}
+.sdots{display:flex;flex-wrap:wrap;gap:3px;margin-top:2px;}
+.sdot{white-space:nowrap;flex:none;}
 .sdot{font-size:9.5px;font-weight:700;color:#A8B2BF;background:var(--paper);
   border:1px solid var(--line);border-radius:5px;padding:2px 4px;line-height:1.2;}
 .sdot.on{color:#fff;background:var(--go);border-color:var(--go);}
@@ -285,11 +286,11 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 .lv-today b{color:var(--ink);}
 
 .segbar{display:flex;gap:6px;margin-bottom:12px;}
-.seg{flex:1;font-size:13.5px;font-weight:700;color:var(--muted);background:var(--surface);
+.lseg{flex:1;font-size:13.5px;font-weight:700;color:var(--muted);background:var(--surface);
   border:1px solid var(--line);border-radius:10px;padding:10px 6px;cursor:pointer;}
-.seg.on{color:var(--go);border-color:var(--go);background:var(--go-soft);}
+.lseg.on{color:var(--go);border-color:var(--go);background:var(--go-soft);}
 .seg-n{font-size:11px;font-weight:700;color:var(--muted);}
-.seg.on .seg-n{color:var(--go);}
+.lseg.on .seg-n{color:var(--go);}
 /* ── 달력 ── */
 .cal{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;
   box-shadow:var(--shadow);margin-bottom:12px;}
@@ -1830,7 +1831,7 @@ function tabsHTML(){
 function lifeViewHTML(){
   const un = unreadCount();
   const n  = (state.places||[]).length;
-  const s = (id, label, extra) => '<button class="seg'+(ui.lifeSub===id?' on':'')+'" data-act="life-sub" data-id="'+id+'">'
+  const s = (id, label, extra) => '<button class="lseg'+(ui.lifeSub===id?' on':'')+'" data-act="life-sub" data-id="'+id+'">'
     + label + (extra||'') + '</button>';
   return '<div class="segbar">'
     + s('board','생활 공지', un?' <span class="tab-badge tabnum">'+un+'</span>':'')
@@ -2180,9 +2181,9 @@ function menuViewHTML(){
 let pdfjsP = null;
 function loadPdfJs(){
   if(!pdfjsP){
-    const base = new URL('lib/', location.href).href;
-    pdfjsP = import(base+'pdf.min.mjs').then(m=>{ m.GlobalWorkerOptions.workerSrc = base+'pdf.worker.min.mjs'; return m; })
-      .catch(e=>{ pdfjsP=null; throw e; });
+    const tryBase = base => import(base+'pdf.min.mjs').then(m=>{ m.GlobalWorkerOptions.workerSrc = base+'pdf.worker.min.mjs'; return m; });
+    const libB = new URL('lib/', location.href).href, rootB = new URL('./', location.href).href;
+    pdfjsP = tryBase(libB).catch(()=>tryBase(rootB)).catch(e=>{ pdfjsP=null; throw new Error('pdfjs'); });
   }
   return pdfjsP;
 }
@@ -2264,7 +2265,9 @@ async function uploadMenu(file){
     flashToast('메뉴판을 올렸습니다 ('+ids.length+'쪽)');
   } catch(e){
     ui.mnBusy = ''; render();
-    flashToast(/upload/.test(e.message) ? '저장에 실패했어요 ('+e.message+')' : 'PDF를 읽지 못했어요. 사진으로 올려보세요');
+    flashToast(/upload/.test(e.message) ? '저장에 실패했어요 ('+e.message+')'
+      : e.message==='pdfjs' ? 'PDF 변환 파일(pdf.min.mjs)을 찾지 못했어요. 사진으로 올려보세요'
+      : 'PDF를 읽지 못했어요 ('+String(e.message||e).slice(0,40)+')');
   }
 }
 function zoomMenu(id){
@@ -2345,7 +2348,7 @@ const CHEV='<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d=
 function pinModalHTML(){
   return '<div class="modal-bg" data-act="modal-bg"><div class="modal">'
     + '<h4>관리자 확인</h4><p>항목·명단을 수정하려면 PIN을 입력하세요.</p>'
-    + '<input class="pin-input'+(pinErr?' err':'')+'" id="pinInput" inputmode="numeric" placeholder="••••" autofocus>'
+    + '<input class="pin-input'+(pinErr?' err':'')+'" id="pinInput" inputmode="numeric" maxlength="6" placeholder="••••••" autofocus>'
     + '<div class="modal-actions"><button class="btn ghost" data-act="pin-cancel">취소</button>'
     + '<button class="btn" data-act="pin-submit">확인</button></div></div></div>';
 }
@@ -2711,8 +2714,8 @@ function render(){
           + '<button class="btn ghost danger" data-act="lead-reset" style="width:100%;margin-top:8px;">모든 기기 다시 잠그기</button>'
           + '<div class="slot-note" style="margin-top:6px;">PIN이 퍼졌을 때 사용하세요. PIN을 바꾼 뒤 누르면 팀장들도 새 PIN을 다시 입력해야 해요.</div></div>';
     html += '<h3>PIN 변경</h3><div class="panel-sec"><div class="add">'
-          + '<input class="manage-input" data-act="pin" value="'+esc(state.pin)+'" inputmode="numeric" aria-label="관리자 PIN">'
-          + '<span style="font-size:12px;color:var(--muted);align-self:center;">숫자만</span></div></div>';
+          + '<input class="manage-input" data-act="pin" value="'+esc(state.pin)+'" inputmode="numeric" maxlength="6" placeholder="숫자 6자리" aria-label="관리자 PIN">'
+          + '<span style="font-size:12px;color:var(--muted);align-self:center;">6자리</span></div></div>';
     html += '<h3>팀 공유 주소</h3><div class="panel-sec">';
     if(!isWebHosted()){
       html += '<div class="warn">지금 <b>파일을 직접 연 상태</b>라 공유 주소를 만들 수 없어요.<br>'
@@ -3021,7 +3024,12 @@ app.addEventListener('change', e=>{
   else if(act==='notice') mutate('setNotice',{notice:el.value}, false);
   else if(act==='notice2') mutate('setNotice2',{notice:el.value}, false);
   else if(act==='site-url') mutate('setSiteUrl',{url:el.value});
-  else if(act==='pin') mutate('setPin',{pin:el.value});
+  else if(act==='pin'){
+    const v=el.value.replace(/\D/g,'');
+    if(v.length!==6){ flashToast('관리자 PIN은 숫자 6자리로 정해주세요'); el.value=state.pin; }
+    else if(v===state.leaderPin){ flashToast('팀장 PIN과 다르게 정해주세요'); el.value=state.pin; }
+    else { mutate('setPin',{pin:v}); flashToast('관리자 PIN을 바꿨습니다'); }
+  }
   else if(act==='leader-pin'){
     const v=el.value.replace(/\D/g,'').slice(0,6);
     if(v && v===state.pin){ flashToast('관리자 PIN과 다르게 정해주세요'); el.value=state.leaderPin||''; }
