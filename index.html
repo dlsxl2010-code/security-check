@@ -243,8 +243,10 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 
 .tag-abs{font-size:10.5px;font-weight:700;color:#8C6D1F;background:#FBF3DF;
   border:1px solid #E8D9A8;border-radius:99px;padding:1px 7px;vertical-align:middle;}
+.nm-sub .nm-lab{flex:none;margin-right:4px;}
+.nm-sub .nm-names{display:flex;flex-direction:column;min-width:0;}
 .nm-sub.off{color:#8A97A6;font-weight:500;}
-.nm-sub{display:block;font-size:11.5px;line-height:1.35;white-space:normal;word-break:keep-all;font-weight:600;color:#2F5D8C;margin-top:3px;letter-spacing:-.01em;}
+.nm-sub{display:flex;font-size:11.5px;line-height:1.35;white-space:normal;word-break:keep-all;font-weight:600;color:#2F5D8C;margin-top:3px;letter-spacing:-.01em;}
 .tag-sub{font-size:10.5px;font-weight:700;color:#2F5D8C;background:#E8F0F9;
   border:1px solid #BFD6EC;border-radius:99px;padding:1px 7px;vertical-align:middle;}
 .bynote{font-size:11px;color:#2F5D8C;font-weight:600;}
@@ -629,6 +631,13 @@ function subOf(pid, date){
   return (l && nameOfSub(l.subName, l.sub)) || nameOfSub(p.subName, p.sub);
 }
 const subName = pid => subOf(pid);
+/* 대리자 여러 명이면 한 줄에 한 명씩 */
+function subLinesHTML(label, names, cls){
+  let list = String(names||'').split(/[,，、\/·]+|\s{2,}/).map(x=>x.trim()).filter(Boolean);
+  if(list.length===1 && /^[가-힣]{2,4}(\s+[가-힣]{2,4})+$/.test(list[0])) list = list[0].split(/\s+/);   // "김완수 마재완"처럼 띄어쓰기만 한 경우
+  return '<small class="nm-sub'+cls+'"><span class="nm-lab">'+label+'</span><span class="nm-names">'
+    + list.map(n=>'<span>'+esc(n)+'</span>').join('') + '</span></small>';
+}
 const activePeople = () => (state.people||[]).filter(p=>!isAbsent(p.id) || subOf(p.id));
 function checkedBy(pid, date){
   return (((state.log||{})[date||ui.date])||{})[pid] || '';
@@ -2637,8 +2646,8 @@ function render(){
             + '<span class="name">'+esc(p.name)
             + ((p.id===ME || ME==='sub:'+p.id)?' <span class="tag-me">나</span>':'')
             + (absent?' <span class="tag-abs">부재</span>':'')
-            + (sid ? '<small class="nm-sub">대리 '+esc(sid)+'</small>'
-                   : (nameOfSub(p.subName, p.sub) ? '<small class="nm-sub off">대리자 '+esc(nameOfSub(p.subName, p.sub))+'</small>' : ''))
+            + (sid ? subLinesHTML('대리', sid, '')
+                   : (nameOfSub(p.subName, p.sub) ? subLinesHTML('대리자', nameOfSub(p.subName, p.sub), ' off') : ''))
             + '</span>'
             + '<div class="card-meter">'
             + ((absent && !sid)
