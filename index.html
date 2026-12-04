@@ -282,6 +282,10 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 .tab-badge{font-size:10.5px;font-weight:800;color:#fff;background:#D9452B;border-radius:99px;
   padding:1px 6px;line-height:1.5;}
 .tab-sub{font-size:10.5px;font-weight:700;opacity:.75;}
+.tab-lock{display:inline-flex;align-items:center;gap:2px;}
+.tab-lock svg{width:10px;height:10px;}
+.lead-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:22px 0 0;padding:14px;font-size:14.5px;font-weight:700;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:12px;box-shadow:var(--shadow);cursor:pointer;}
+.lead-btn:active{background:var(--paper);}
 .lead-link{display:block;margin:22px auto 0;background:none;border:none;font-size:12px;color:#8A97A6;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:6px;}
 .foot-ver{text-align:center;font-size:10.5px;color:#A8B2BF;margin:18px 0 0;}
 .lv-today{font-size:13px;color:var(--muted);margin-top:10px;line-height:1.6;}
@@ -1861,7 +1865,8 @@ function tabsHTML(){
     + '<span>'+label+'</span>'+(extra||'')+'</button>';
   const rq = openReqs();
   return '<div class="tabs">'
-    + (canSeeCheck() ? t('check','보안 조회','<span class="tab-sub tabnum">'+esc(((state.slots||[]).find(x=>x.id===ui.slot)||{}).short||'')+'</span>') : '')
+    + (canSeeCheck() ? t('check','보안 조회','<span class="tab-sub tabnum">'+esc(((state.slots||[]).find(x=>x.id===ui.slot)||{}).short||'')+'</span>')
+                     : t('check','보안 조회','<span class="tab-sub tab-lock">'+LOCK+'팀장</span>'))
     + t('leave','휴가 캘린더', '<span class="tab-sub tabnum">'+(off?'부재 '+off+'명':'')+'</span>')
     + t('life','파견 생활', '<span class="tab-sub">공지·메뉴</span>'+(un?'<span class="tab-badge tabnum">'+un+'</span>':''))
     + t('req','요청 게시판', '<span class="tab-sub tabnum">'+(rq?'처리 중 '+rq+'건':'')+'</span>')
@@ -2396,7 +2401,8 @@ function submitLead(){
     store.set('cl_lead', leadToken()); ui.leadModal=false; ui.leadErr=false; ui.tab='check'; store.set('cl_tab','check'); render(); window.scrollTo(0,0);
   } else { ui.leadErr=true; render(); }
 }
-const leadLinkHTML = () => canSeeCheck() ? '' : '<button class="lead-link" data-act="lead-open">팀장이신가요? 보안 조회 열기</button>';
+const LOCK='<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.6"/></svg>';
+const leadLinkHTML = () => canSeeCheck() ? '' : '<button class="lead-btn" data-act="lead-open">'+LOCK+'<span>팀장 로그인 · 보안 조회 열기</span></button>';
 
 const modalOpen = () => !!(ui.leadModal || ui.lvForm || ui.postForm || ui.nameAsk || ui.plForm || ui.roster || ui.rqForm || ui.mnZoom || ui.mnBusy);
 
@@ -2516,7 +2522,7 @@ function render(){
   if(ui.tab==='leave' || ui.tab==='life' || ui.tab==='req'){
     if(modalOpen()) keepForm();
     html += ui.tab==='leave' ? leaveViewHTML() : ui.tab==='req' ? reqViewHTML() : lifeViewHTML();
-    html += leadLinkHTML() + '<div class="foot-ver">'+APP_NAME+' · v'+APP_VER+'</div>';
+    html += '<div class="foot-ver">'+APP_NAME+' · v'+APP_VER+'</div>';
     if(pinModal) html += pinModalHTML();
     if(ui.leadModal) html += leadModalHTML();
     if(ui.lvForm)   html += leaveFormHTML();
@@ -2969,7 +2975,8 @@ app.addEventListener('click', e=>{
       break;
     }
     /* 탭 */
-    case 'tab': ui.tab=id; store.set('cl_tab', id); render(); window.scrollTo(0,0); break;
+    case 'tab': if(id==='check' && !canSeeCheck()){ ui.leadModal=true; ui.leadErr=false; render(); break; }
+      ui.tab=id; store.set('cl_tab', id); render(); window.scrollTo(0,0); break;
     case 'life-sub': ui.lifeSub=id; store.set('cl_life', id); render(); break;
     /* 휴가 */
     case 'lv-month': {
