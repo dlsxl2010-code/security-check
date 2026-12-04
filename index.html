@@ -243,6 +243,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 
 .tag-abs{font-size:10.5px;font-weight:700;color:#8C6D1F;background:#FBF3DF;
   border:1px solid #E8D9A8;border-radius:99px;padding:1px 7px;vertical-align:middle;}
+.nm-sub.off{color:#8A97A6;font-weight:500;}
 .nm-sub{display:block;font-size:11.5px;font-weight:600;color:#2F5D8C;margin-top:3px;letter-spacing:-.01em;}
 .tag-sub{font-size:10.5px;font-weight:700;color:#2F5D8C;background:#E8F0F9;
   border:1px solid #BFD6EC;border-radius:99px;padding:1px 7px;vertical-align:middle;}
@@ -324,6 +325,8 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 .t-lv{color:#8C6D1F;background:#FBF3DF;border-color:#E8D9A8;}
 .t-home{color:#2F5D8C;background:#E8F0F9;border-color:#BFD6EC;}
 .t-trip{color:#6B3FA0;background:#F2EAFA;border-color:#D8C5EE;}
+.lv-h{font-size:.9em;color:var(--muted);margin-left:1px;}
+.t-half{color:#7A3E9D;background:#F4ECFA;border-color:#DCC7EC;}
 .t-etc{color:var(--muted);background:var(--paper);border-color:var(--line);}
 .lv-name{font-size:14.5px;letter-spacing:-.02em;}
 .lv-team{font-size:12px;color:var(--muted);}
@@ -486,7 +489,8 @@ const COMMON_ITEM = '핸드폰 SMDM 보안 및 스티커 부착 확인';
 const DEFAULT_NOTICE = '보안은 그 무엇보다 우선입니다';
 const DEFAULT_NOTICE2 = '팀장들은 단계별로 팀원들 보안 점검 해주시기 바랍니다';
 const DEFAULT_ITEMS = ['여권사본','식권','핸드폰','이어폰','썬크림','양산우산'];
-const LEAVE_TYPES = ['휴가','귀국','출장','기타'];
+const LEAVE_TYPES = ['휴가','오전 반차','오후 반차','귀국','출장','기타'];
+const isHalf = t => /반차/.test(t||'');
 const TEAMS = ['Adviser','건축','배관','HVAC','GCS','소방','전기제어','3D SCAN','관리'];
 const POST_CATS = ['생활','숙소','식당','차량','보안·안전','기타'];
 const DEFAULT_SLOTS = [
@@ -595,7 +599,14 @@ function inRange(d, a, b){
 function personOf(pid){ return (state.people||[]).find(x=>x.id===pid); }
 function leaveOn(pid, date){           // 휴가 캘린더에 팀장으로 연결된 일정
   const d = date||ui.date;
-  return (state.leaves||[]).find(l=>l.pid===pid && inRange(d, l.from||'', l.to||l.from||''));
+  return (state.leaves||[]).find(l=>l.pid===pid && inRange(d, l.from||'', l.to||l.from||'') && halfHits(l));
+}
+/* 반차: 지금 보고 있는 단계가 오전(12시 전)/오후인지에 따라서만 부재 */
+function halfHits(l){
+  if(!isHalf(l.type)) return true;
+  const sl = (state.slots||[]).find(x=>x.id===ui.slot);
+  const t = sl ? toMin(sl.from||sl.time) : 0;
+  return l.type==='오전 반차' ? t < 720 : t >= 720;
 }
 function isAbsent(pid, date){
   const p = personOf(pid); if(!p) return false;
@@ -1502,12 +1513,24 @@ function keepForm(){
 const kv = (id, def) => (ui.keep[id]!==undefined ? ui.keep[id] : def);
 
 /* ---- 휴가 ---- */
+const lvWho = l => l.sid || ('n:'+(l.name||''));
+const uniqPeople = list => Array.from(new Set(list.map(lvWho)));
+const fullOffSids = list => uniqPeople(list.filter(l=>l.sid && !isHalf(l.type)));
+function namesOf(list){
+  const seen = {}, out = [];
+  list.forEach(l=>{ const k=lvWho(l); if(seen[k]) return; seen[k]=1;
+    const halves = list.filter(x=>lvWho(x)===k && isHalf(x.type));
+    const full = list.some(x=>lvWho(x)===k && !isHalf(x.type));
+    out.push(esc(l.name) + (!full && halves.length===1 ? '<span class="lv-h">('+(halves[0].type==='오전 반차'?'오전':'오후')+')</span>' : ''));
+  });
+  return out;
+}
 function leavesOn(key, all){
   return (state.leaves||[]).filter(l=>inRange(key, l.from||'', l.to||l.from||'') && (all || ui.lvTeam==='all' || l.team===ui.lvTeam))
     .sort((a,b)=>(a.team||'').localeCompare(b.team||'') || (a.name||'').localeCompare(b.name||''));
 }
-function canEditLeave(l){ return ui.admin || (!!state.leaveOpen && localSet('cl_mylv').indexOf(l.id)>=0); }
-const TYPE_CLS = {'휴가':'t-lv','귀국':'t-home','출장':'t-trip','기타':'t-etc'};
+function canEditLeave(l){ return ui.admin || (state.leaveOpen!==false && localSet('cl_mylv').indexOf(l.id)>=0); }
+const TYPE_CLS = {'휴가':'t-lv','오전 반차':'t-half','오후 반차':'t-half','귀국':'t-home','출장':'t-trip','기타':'t-etc'};
 
 function leaveItemHTML(l){
   const pp = l.pid ? personOf(l.pid) : null;
@@ -1519,7 +1542,7 @@ function leaveItemHTML(l){
     + (l.team?'<span class="lv-team">'+esc(l.team)+'</span>':'')
     + (canEditLeave(l)?'<button class="lv-del" data-act="lv-del" data-id="'+esc(l.id)+'" aria-label="삭제">삭제</button>':'')
     + '</div>'
-    + '<div class="lv-when">'+esc(md(l.from))+(l.to&&l.to!==l.from?' ~ '+esc(md(l.to)):'')+' · '+n+'일</div>'
+    + '<div class="lv-when">'+esc(md(l.from))+(isHalf(l.type) ? ' · '+(l.type==='오전 반차'?'오전':'오후')+' 반일' : (l.to&&l.to!==l.from?' ~ '+esc(md(l.to)):'')+' · '+n+'일')+'</div>'
     + (pp && canSeeCheck()?'<div class="lv-link">보안 체크 팀장 · 집계 제외'+(sb?' · 대리 <b>'+esc(sb)+'</b>':'')+'</div>':'')
     + (l.note?'<div class="lv-note">'+esc(l.note)+'</div>':'')
     + '</div>';
@@ -1539,8 +1562,8 @@ function leaveViewHTML(){
     + '<button class="admin-btn" data-act="refresh" aria-label="새로고침">↻</button>'
     + '<button class="admin-btn'+(ui.admin?' active':'')+'" data-act="admin">'+(ui.admin?'완료':'관리자')+'</button>'
     + '</div></div>'
-    + '<div class="lv-today">오늘 부재 <b class="tabnum">'+offToday.length+'명</b>'
-    + (offToday.length?' · '+offToday.map(l=>esc(l.name)).join(', '):'')+'</div>'
+    + '<div class="lv-today">오늘 부재 <b class="tabnum">'+uniqPeople(offToday).length+'명</b>'
+    + (offToday.length?' · '+namesOf(offToday).join(', '):'')+'</div>'
     + (canAddLeave() ? '<button class="btn" data-act="lv-new" style="width:100%;margin-top:12px;">일정 등록</button>'
                      : '<div class="fm-hint" style="margin:10px 0 0;">일정 등록은 관리자가 합니다.</div>')
     + (ui.admin ? '<button class="btn ghost" data-act="rs-open" style="width:100%;margin-top:8px;">직원 명단 관리 · '+nStaff+'명</button>' : '')
@@ -1564,7 +1587,7 @@ function leaveViewHTML(){
   for(let i=0;i<startDow;i++) h += '<div class="cal-d empty"></div>';
   for(let d=1; d<=days; d++){
     const key = dkey(new Date(Y, M-1, d));
-    const n = leavesOn(key).length;
+    const n = uniqPeople(leavesOn(key)).length;
     const dow = (startDow + d - 1) % 7;
     const cls = 'cal-d'+(key===today?' today':'')+(key===ui.lvDay?' sel':'')
               + (dow===0?' sun':'')+(dow===6?' sat':'')+(n?' has':'');
@@ -1577,14 +1600,14 @@ function leaveViewHTML(){
 
   /* 선택한 날 */
   const sel = leavesOn(ui.lvDay);
-  h += '<div class="lv-sec"><div class="lv-sec-h">'+esc(labelOf(ui.lvDay))+' 부재 <b>'+sel.length+'명</b>'
-     + (nStaff && ui.lvTeam==='all' ? ' · 근무 <b class="tabnum">'+Math.max(0,nStaff-leavesOn(ui.lvDay,true).filter(l=>l.sid).length)+'</b>/'+nStaff+'명' : '')
+  h += '<div class="lv-sec"><div class="lv-sec-h">'+esc(labelOf(ui.lvDay))+' 부재 <b>'+uniqPeople(sel).length+'명</b>'
+     + (nStaff && ui.lvTeam==='all' ? ' · 근무 <b class="tabnum">'+Math.max(0,nStaff-fullOffSids(leavesOn(ui.lvDay,true)).length)+'</b>/'+nStaff+'명' : '')
      + '</div>';
   if(nStaff){
     const offDay = leavesOn(ui.lvDay, true);
     const rows = teamsList().filter(t=>staffOf(t).length && (ui.lvTeam==='all'||ui.lvTeam===t));
     h += '<div class="tm-grid">' + rows.map(t=>{
-      const tot = staffOf(t).length, off = offDay.filter(l=>l.team===t && l.sid).length;
+      const tot = staffOf(t).length, off = fullOffSids(offDay.filter(l=>l.team===t)).length;
       return '<div class="tm'+(off?' off':'')+'"><span>'+esc(t)+'</span><b class="tabnum">'+(tot-off)+'<i>/'+tot+'</i></b></div>';
     }).join('') + '</div>';
   }
@@ -1614,11 +1637,12 @@ function lvWhoHTML(){
   const teams = teamsList().filter(t=>staffOf(t).length);
   let team = kv('lvTeam', '');
   if(teams.indexOf(team)<0){
-    const me = staff.find(x=>x.name===viewerName());
+    const me = staffById(store.get('cl_lvsid')||'') || staff.find(x=>x.name===viewerName());
     team = me ? me.team : teams[0];
   }
   const list = staffOf(team);
-  const sid = kv('lvSid', (list.find(x=>x.name===viewerName())||{}).id || '');
+  const last = staffById(store.get('cl_lvsid')||'');
+  const sid = kv('lvSid', (last && last.team===team ? last.id : (list.find(x=>x.name===viewerName())||{}).id) || '');
   return '<div class="fm-row"><label>팀</label><select class="manage-input" id="lvTeam" data-keep data-act="lv-team-sel">'
     + teams.map(t=>'<option'+(t===team?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div>'
     + '<div class="fm-row"><label>이름</label><select class="manage-input" id="lvSid" data-keep>'
@@ -1632,13 +1656,15 @@ function leaveFormHTML(){
   return '<div class="modal-bg" data-act="lv-bg"><div class="modal wide">'
     + '<h4>휴가 · 귀국 일정 등록</h4><p>등록하면 팀 전체가 같은 달력을 봅니다.</p>'
     + lvWhoHTML()
-    + '<div class="fm-row"><label>구분</label><select class="manage-input" id="lvType" data-keep>'
+    + '<div class="fm-row"><label>구분</label><select class="manage-input" id="lvType" data-keep data-act="lv-type-sel">'
     + LEAVE_TYPES.map(t=>'<option'+(kv('lvType','휴가')===t?' selected':'')+'>'+t+'</option>').join('')+'</select></div>'
-    + '<div class="fm-row"><label>기간</label><div class="fm-2">'
-    + '<input class="manage-input" type="date" id="lvFrom" data-keep value="'+esc(kv('lvFrom', ui.lvDay))+'">'
-    + '<span class="span-tilde">~</span>'
-    + '<input class="manage-input" type="date" id="lvTo" data-keep value="'+esc(kv('lvTo', ui.lvDay))+'"></div></div>'
-    + '<div class="fm-row"><label>메모</label><input class="manage-input" id="lvNote" data-keep value="'+esc(kv('lvNote',''))+'" placeholder="선택 · 예: 오전 반차"></div>'
+    + (isHalf(kv('lvType','휴가'))
+        ? '<div class="fm-row"><label>날짜</label><input class="manage-input" type="date" id="lvFrom" data-keep value="'+esc(kv('lvFrom', ui.lvDay))+'"></div>'
+        : '<div class="fm-row"><label>기간</label><div class="fm-2">'
+          + '<input class="manage-input" type="date" id="lvFrom" data-keep value="'+esc(kv('lvFrom', ui.lvDay))+'">'
+          + '<span class="span-tilde">~</span>'
+          + '<input class="manage-input" type="date" id="lvTo" data-keep value="'+esc(kv('lvTo', kv('lvFrom', ui.lvDay)))+'"></div></div>')
+    + '<div class="fm-row"><label>메모</label><input class="manage-input" id="lvNote" data-keep value="'+esc(kv('lvNote',''))+'" placeholder="선택 · 예: 병원, 가족 행사"></div>'
     + (people.length && canSeeCheck()
         ? '<div class="fm-box"><div class="fm-box-t">보안 체크 팀장이면 선택하세요</div>'
           + '<div class="fm-row"><label>팀장</label><select class="manage-input" id="lvPid" data-keep>'
@@ -1659,9 +1685,11 @@ function saveLeave(){
   if((state.staff||[]).length && !st){ flashToast('이름을 선택해 주세요'); return; }
   const name = st ? st.name : String(kv('lvName','')).trim();
   const team = st ? st.team : String(kv('lvTeam','')).trim();
-  let from = kv('lvFrom',''), to = kv('lvTo','') || from;
+  const lvType = kv('lvType','휴가');
+  let from = kv('lvFrom',''), to = isHalf(lvType) ? from : (kv('lvTo','') || from);
   if(!name){ flashToast('이름을 입력해 주세요'); return; }
-  const clash = (state.leaves||[]).find(l=>l.name===name && (l.team||'')===team && !(l.to < from || l.from > (to||from)));
+  const clash = (state.leaves||[]).find(l=>l.name===name && (l.team||'')===team && !(l.to < from || l.from > (to||from))
+    && !(isHalf(lvType) && isHalf(l.type) && l.type!==lvType));
   if(clash && !confirm(name+' 님은 '+md(clash.from)+'~'+md(clash.to||clash.from)+' 일정이 이미 있어요. 그래도 등록할까요?')) return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(from)){ flashToast('시작일을 선택해 주세요'); return; }
   if(!/^\d{4}-\d{2}-\d{2}$/.test(to)) to = from;
@@ -1671,13 +1699,16 @@ function saveLeave(){
     const m = (state.people||[]).find(x=>x.name===name);
     if(m) pid = m.id;
   }
-  const subName = pid ? String(kv('lvSub','')).trim().slice(0,20) : '';
+  const subTyped = String(kv('lvSub','')).trim().slice(0,20);
+  if(subTyped && !pid){ flashToast('대리자를 쓰려면 위에서 팀장을 선택해 주세요'); return; }
+  const subName = pid ? subTyped : '';
   if(!ui.admin && !meValid() && !store.get('cl_guest')) store.set('cl_guest', name);
   const id = uid();
   localAdd('cl_mylv', id);
   ui.lvForm = false;
   ui.lvDay = from; ui.lvMonth = from.slice(0,7);
-  mutate('addLeave', {id, name, team, sid:st?st.id:'', type:kv('lvType','휴가'),
+  if(st) store.set('cl_lvsid', st.id);
+  mutate('addLeave', {id, name, team, sid:st?st.id:'', type:lvType,
     from, to, note:String(kv('lvNote','')).trim(), pid, subName, by:viewerName()||name, at:nowISO()});
   ui.keep = {};
   flashToast('등록했습니다');
@@ -1818,7 +1849,7 @@ function sharePost(id){
 /* ---- 상단 탭 ---- */
 function tabsHTML(){
   const un = unreadCount();
-  const off = leavesOn(todayKey()).length;
+  const off = uniqPeople(leavesOn(todayKey(), true)).length;
   const t = (id, label, extra) => '<button class="tab'+(ui.tab===id?' on':'')+'" data-act="tab" data-id="'+id+'">'
     + '<span>'+label+'</span>'+(extra||'')+'</button>';
   const rq = openReqs();
@@ -1967,7 +1998,7 @@ function toggleLike(id){
 const teamsList = () => (state.teams && state.teams.length) ? state.teams : TEAMS;
 const staffOf = team => (state.staff||[]).filter(x=>x.team===team).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
 const staffById = id => (state.staff||[]).find(x=>x.id===id);
-const canAddLeave = () => ui.admin || !!state.leaveOpen;
+const canAddLeave = () => ui.admin || state.leaveOpen!==false;
 
 function rosterHTML(){
   const teams = teamsList();
@@ -2013,7 +2044,7 @@ function rosterHTML(){
   h += '<div class="fm-box" style="margin-top:12px;"><div class="fm-box-t">팀 추가</div>'
     + '<div class="fm-row"><input class="manage-input" id="rsNewTeam" data-keep value="'+esc(kv('rsNewTeam',''))+'" placeholder="예: 토목">'
     + '<button class="btn ghost" data-act="rs-team-add" style="flex:none;">추가</button></div></div>'
-    + '<label class="fm-check" style="margin-top:10px;"><input type="checkbox" data-act="lv-open"'+(state.leaveOpen?' checked':'')+'> 팀원도 직접 휴가 일정을 등록할 수 있게</label>'
+    + '<label class="fm-check" style="margin-top:10px;"><input type="checkbox" data-act="lv-open"'+(state.leaveOpen!==false?' checked':'')+'> 팀원도 직접 휴가 일정을 등록할 수 있게</label>'
     + '<div class="fm-hint">끄면 관리자만 일정을 등록·삭제할 수 있어요.</div>'
     + '<div class="modal-actions"><button class="btn" data-act="rs-close" style="width:100%;">닫기</button></div>'
     + '</div></div>';
@@ -2593,7 +2624,8 @@ function render(){
             + '<span class="name">'+esc(p.name)
             + ((p.id===ME || ME==='sub:'+p.id)?' <span class="tag-me">나</span>':'')
             + (absent?' <span class="tag-abs">부재</span>':'')
-            + (sid?'<small class="nm-sub">대리 '+esc(sid)+'</small>':'')
+            + (sid ? '<small class="nm-sub">대리 '+esc(sid)+'</small>'
+                   : (nameOfSub(p.subName, p.sub) ? '<small class="nm-sub off">대리자 '+esc(nameOfSub(p.subName, p.sub))+'</small>' : ''))
             + '</span>'
             + '<div class="card-meter">'
             + ((absent && !sid)
@@ -3073,6 +3105,7 @@ app.addEventListener('change', e=>{
   else if(act==='rs-name') mutate('renameStaff',{id:el.getAttribute('data-id'), name:el.value});
   else if(act==='rs-move'){ keepForm(); mutate('editStaff',{id:el.getAttribute('data-id'), team:el.value}); }
   else if(act==='lv-open') mutate('setLeaveOpen',{on:el.checked});
+  else if(act==='lv-type-sel'){ keepForm(); render(); }
   else if(act==='lv-team-sel'){ keepForm(); ui.keep.lvSid=''; render(); }
   else if(el.id==='mnFile'){ const f=el.files&&el.files[0]; if(f) uploadMenu(f); }
   else if(act==='mn-info') mutate('setMenuInfo',{text:el.value}, false);
