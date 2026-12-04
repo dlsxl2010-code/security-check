@@ -457,7 +457,18 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 .rq-cm-add .btn{flex:none;padding:9px 14px;}
 /* ── 파견 생활 6칸 ── */
 .segbar.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
-.segbar.grid .lseg{padding:10px 2px;font-size:13px;white-space:nowrap;}
+.segbar.grid .lseg{padding:10px 2px;font-size:13px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px;
+  color:var(--c);background:var(--cs);border-color:var(--cl);}
+.segbar.grid .lseg.on{color:#fff;background:var(--c);border-color:var(--c);box-shadow:0 2px 6px rgba(16,32,46,.15);}
+.segbar.grid .lseg .seg-n{color:inherit;opacity:.75;}
+.lseg-dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none;}
+.lseg.on .lseg-dot{background:#fff;}
+.c-board{--c:#2F6DB5;--cs:#EEF4FB;--cl:#C9DBF0;}
+.c-menu{--c:#C46A12;--cs:#FDF4EA;--cl:#F0D3B2;}
+.c-place{--c:#1F8A6A;--cs:#EAF6F2;--cl:#BFE3D6;}
+.c-sos{--c:#D23B2A;--cs:#FDEFED;--cl:#F2C5BE;}
+.c-poll{--c:#7A45B0;--cs:#F4EEFA;--cl:#DCCBEE;}
+.c-talk{--c:#B8860B;--cs:#FBF6E6;--cl:#EEDDAA;}
 /* ── 비상 연락망 ── */
 .ct-list{display:flex;flex-direction:column;gap:7px;}
 .ct{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:var(--shadow);}
@@ -550,6 +561,10 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 .mn-mt{font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word;}
 .mn-note{font-size:12.5px;color:#8A6A10;background:#FFFBEF;padding:9px 15px;}
 
+button,a,.tk,.tk-t{touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.tk:active,.tk-t:active{transform:scale(.985);}
+.tk:active{background:var(--paper);}
+.tk-b:active,.lseg:active{transform:scale(.94);}
 *:focus-visible{outline:2px solid var(--go);outline-offset:2px;}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
 
@@ -2000,8 +2015,8 @@ function tabsHTML(){
 function lifeViewHTML(){
   const un = unreadCount();
   const n  = (state.places||[]).length;
-  const s = (id, label, extra) => '<button class="lseg'+(ui.lifeSub===id?' on':'')+'" data-act="life-sub" data-id="'+id+'">'
-    + label + (extra||'') + '</button>';
+  const s = (id, label, extra) => '<button class="lseg c-'+id+(ui.lifeSub===id?' on':'')+'" data-act="life-sub" data-id="'+id+'">'
+    + '<i class="lseg-dot"></i>' + label + (extra||'') + '</button>';
   const pv = openPollsToDo();
   return '<div class="segbar grid">'
     + s('board','생활 공지', un?' <span class="tab-badge tabnum">'+un+'</span>':'')
@@ -2809,6 +2824,7 @@ function dailyPhrases(){
   return out;
 }
 function talkViewHTML(){
+  warmVoices();
   const q = (ui.talkQ||'').trim().toLowerCase();
   const fav = favSet();
   let list = phraseList();
@@ -2849,6 +2865,11 @@ function talkShowHTML(){
     + (p.py?'<div class="tk-f-py">'+esc(p.py)+'</div>':'')+'<div class="tk-f-ko">'+esc(p.ko)+'</div>'
     + '<div class="tk-f-act"><button class="btn ghost" data-act="tk-say" data-id="'+esc(p.id)+'">🔊 발음 듣기</button>'
     + '<button class="btn" data-act="tk-close">닫기</button></div></div>';
+}
+let voicesWarm = false;
+function warmVoices(){
+  if(voicesWarm || !('speechSynthesis' in window)) return; voicesWarm = true;
+  try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = ()=>speechSynthesis.getVoices(); } catch(e){}
 }
 function sayZh(id){
   const p = phraseList().find(x=>x.id===id); if(!p) return;
@@ -3612,10 +3633,16 @@ app.addEventListener('click', e=>{
     case 'po-del': { const x=(state.polls||[]).find(y=>y.id===id); if(x && confirm('"'+x.title+'" 투표를 삭제할까요?')) mutate('removePoll',{id}); break; }
     /* 중국어 회화 */
     case 'tk-cat': ui.talkCat=id; render(); break;
-    case 'tk-show': ui.talkShow=id; render(); break;
-    case 'tk-close': if(e.target===el || el.tagName==='BUTTON'){ ui.talkShow=null; render(); } break;
+    case 'tk-show': { ui.talkShow=id; const old=document.querySelector('.tk-full'); if(old) old.remove(); app.insertAdjacentHTML('beforeend', talkShowHTML()); break; }
+    case 'tk-close': if(e.target===el || el.tagName==='BUTTON'){ ui.talkShow=null; const o=document.querySelector('.tk-full'); if(o) o.remove(); } break;
     case 'tk-say': sayZh(id); break;
-    case 'tk-fav': { const a=localSet('cl_fav'); const i=a.indexOf(id); if(i>=0) a.splice(i,1); else a.push(id); store.set('cl_fav', JSON.stringify(a.slice(-200))); render(); break; }
+    case 'tk-fav': {
+      const a=localSet('cl_fav'); const i=a.indexOf(id); const on = i<0; if(on) a.push(id); else a.splice(i,1);
+      store.set('cl_fav', JSON.stringify(a.slice(-200)));
+      if(ui.talkCat==='★'){ render(); break; }
+      document.querySelectorAll('[data-act="tk-fav"][data-id="'+CSS.escape(id)+'"]').forEach(b=>{ b.classList.toggle('on', on); b.textContent = on?'★':'☆'; });
+      flashToast(on?'즐겨찾기에 추가했어요':'즐겨찾기에서 뺐어요'); break;
+    }
     case 'tk-new': ui.keep={}; ui.tkForm=true; render(); break;
     case 'tk-cancel': ui.tkForm=false; ui.keep={}; render(); break;
     case 'tk-bg': if(e.target===el){ ui.tkForm=false; ui.keep={}; render(); } break;
