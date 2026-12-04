@@ -243,6 +243,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 
 .tag-abs{font-size:10.5px;font-weight:700;color:#8C6D1F;background:#FBF3DF;
   border:1px solid #E8D9A8;border-radius:99px;padding:1px 7px;vertical-align:middle;}
+.nm-sub{display:block;font-size:11.5px;font-weight:600;color:#2F5D8C;margin-top:3px;letter-spacing:-.01em;}
 .tag-sub{font-size:10.5px;font-weight:700;color:#2F5D8C;background:#E8F0F9;
   border:1px solid #BFD6EC;border-radius:99px;padding:1px 7px;vertical-align:middle;}
 .bynote{font-size:11px;color:#2F5D8C;font-weight:600;}
@@ -581,8 +582,9 @@ const isConfigured = () => !!(CFG.binId && CFG.key);
 
 const loadMe = () => { ME = store.get('cl_me') || null; };
 const saveMe = id => { ME=id; store.set('cl_me', id); };
-const meValid = () => !!(ME && (state.people||[]).some(p=>p.id===ME));
-const meName = () => { const p=(state.people||[]).find(x=>x.id===ME); return p?p.name:''; };
+const subPid = () => (ME && String(ME).indexOf('sub:')===0) ? String(ME).slice(4) : '';
+const meValid = () => !!(ME && ((state.people||[]).some(p=>p.id===ME) || (subPid() && !!subOf(subPid(), todayKey()))));
+const meName = () => { if(subPid()) return subOf(subPid(), todayKey()); const p=(state.people||[]).find(x=>x.id===ME); return p?p.name:''; };
 /* 부재 / 대리 판정 */
 function inRange(d, a, b){
   if(!a && !b) return false;
@@ -599,20 +601,21 @@ function isAbsent(pid, date){
   const p = personOf(pid); if(!p) return false;
   return inRange(date||ui.date, p.absFrom||'', p.absTo||'') || !!leaveOn(pid, date);
 }
-function subOf(pid, date){            // 대리자 id (부재 기간에만 유효)
-  const p = personOf(pid); if(!p) return null;
-  if(!isAbsent(pid, date)) return null;
+/* 대리자 이름 (부재 기간에만 유효). 예전 데이터(대리자 id)도 이름으로 읽음 */
+const nameOfSub = (txt, id) => String(txt||'').trim() || ((id && personOf(id)) ? personOf(id).name : '');
+function subOf(pid, date){
+  const p = personOf(pid); if(!p) return '';
+  if(!isAbsent(pid, date)) return '';
   const l = leaveOn(pid, date);
-  const sid = (l && l.sub) ? l.sub : p.sub;
-  return (sid && personOf(sid)) ? sid : null;
+  return (l && nameOfSub(l.subName, l.sub)) || nameOfSub(p.subName, p.sub);
 }
-function subName(pid){ const s=subOf(pid); const p=s?personOf(s):null; return p?p.name:''; }
+const subName = pid => subOf(pid);
 const activePeople = () => (state.people||[]).filter(p=>!isAbsent(p.id) || subOf(p.id));
 function checkedBy(pid, date){
   return (((state.log||{})[date||ui.date])||{})[pid] || '';
 }
 
-const canCheck = pid => ui.admin || pid===ME || subOf(pid)===ME;
+const canCheck = pid => ui.admin || pid===ME || (ME==='sub:'+pid && !!subOf(pid));
 function winMin(){ const w=(state&&state.window); return (typeof w==='number'&&w>0)?w:30; }
 function hhmm(m){ m=((m%1440)+1440)%1440; return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2); }
 function slotWindow(sid){
@@ -691,6 +694,7 @@ function migrate(s){
   if(!Array.isArray(s.posts)) s.posts=[];
   if(!Array.isArray(s.places)) s.places=[];
   if(!Array.isArray(s.staff)) s.staff=[];
+  s.leaves.forEach(l=>{ if(l.sub && !l.subName){ const o=(s.people||[]).find(x=>x.id===l.sub); if(o) l.subName=o.name; } });
   if(!Array.isArray(s.reqs)) s.reqs=[];
   if(!s.menuFiles || typeof s.menuFiles!=='object') s.menuFiles={};
   delete s.menus;
@@ -699,6 +703,7 @@ function migrate(s){
   s.posts.forEach(x=>{ if(!x.reads || typeof x.reads!=='object') x.reads={}; });
   (s.people||[]).forEach(pp=>{
     if(pp.sub===undefined) pp.sub='';
+    if(pp.sub && !pp.subName){ const o=(s.people||[]).find(x=>x.id===pp.sub); if(o) pp.subName=o.name; }
     if(pp.absFrom===undefined) pp.absFrom='';
     if(pp.absTo===undefined) pp.absTo='';
     if(pp.email===undefined) pp.email='';
@@ -747,6 +752,7 @@ function applyAction(s, action, p){
       break;
     }
     case 'addPerson': { const n=(p.name||'').trim(); if(n) s.people.push({id:uid(),name:n,sub:'',absFrom:'',absTo:''}); break; }
+    case 'setSubName': { const pp=(s.people||[]).find(x=>x.id===p.personId); if(pp){ pp.subName=String(p.name||'').trim().slice(0,20); pp.sub=''; } break; }
     case 'setSub': { const pp=(s.people||[]).find(x=>x.id===p.personId); if(pp) pp.sub=p.sub||''; break; }
     case 'setEmail': { const pp=(s.people||[]).find(x=>x.id===p.personId); if(pp) pp.email=(p.email||'').trim(); break; }
     case 'setAbsence': {
@@ -759,7 +765,7 @@ function applyAction(s, action, p){
     }
     case 'clearAbsence': {
       const pp=(s.people||[]).find(x=>x.id===p.personId);
-      if(pp){ pp.absFrom=''; pp.absTo=''; pp.sub=''; }
+      if(pp){ pp.absFrom=''; pp.absTo=''; pp.sub=''; pp.subName=''; }
       break;
     }
     case 'removePerson':
@@ -871,7 +877,7 @@ function applyAction(s, action, p){
       s.leaves = s.leaves||[];
       if(s.leaves.some(x=>x.id===p.id)) break;
       s.leaves.push({id:p.id, name:p.name||'', team:p.team||'', type:p.type||'휴가',
-        from:p.from, to:p.to||p.from, note:p.note||'', pid:p.pid||'', sub:p.sub||'', sid:p.sid||'',
+        from:p.from, to:p.to||p.from, note:p.note||'', pid:p.pid||'', subName:p.subName||'', sid:p.sid||'',
         by:p.by||'', at:p.at||''});
       const cut = shiftKey(todayKey(), -180);              // 6개월 지난 일정은 정리
       s.leaves = s.leaves.filter(x=>(x.to||x.from||'') >= cut);
@@ -958,7 +964,7 @@ function applyAction(s, action, p){
       s.places = s.places||[];
       if(s.places.some(x=>x.id===p.id)) break;
       s.places.unshift({id:p.id, cat:p.cat||'기타', name:p.name||'', area:p.area||'',
-        note:p.note||'', link:p.link||'', by:p.by||'', at:p.at||'', likes:{}});
+        note:p.note||'', link:p.link||'', amap:(/^https?:\/\/[^\s]*amap\.com/i.test(p.amap||'')?p.amap:''), by:p.by||'', at:p.at||'', likes:{}});
       if(s.places.length>300) s.places = s.places.slice(0,300);   // 용량 보호
       break;
     }
@@ -1029,7 +1035,7 @@ const INSTANT = {toggle:1, moveItem:1, renameItem:1, removeItem:1, removePerson:
                  setAbsence:1, setSub:1, clearAbsence:1, setEmail:1,
                  addLeave:1, removeLeave:1, addPost:1, editPost:1, removePost:1, pinPost:1, readPost:1,
                  addPlace:1, removePlace:1, likePlace:1,
-                 setLeaderPin:1, bumpLeadRev:1, renameStaff:1, addSlot:1, removeSlot:1, setSlotShort:1, renameSlot2:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, setMenuInfo:1, };
+                 setSubName:1, setLeaderPin:1, bumpLeadRev:1, renameStaff:1, addSlot:1, removeSlot:1, setSlotShort:1, renameSlot2:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, setMenuInfo:1, };
 
 /* 화면을 다시 그려야만 결과가 보이는 동작들 (순서 이동·삭제 등) */
 const NEEDS_RENDER = {moveItem:1, removeItem:1, removePerson:1,
@@ -1505,7 +1511,7 @@ const TYPE_CLS = {'휴가':'t-lv','귀국':'t-home','출장':'t-trip','기타':'
 
 function leaveItemHTML(l){
   const pp = l.pid ? personOf(l.pid) : null;
-  const sb = (l.sub && personOf(l.sub)) ? personOf(l.sub).name : '';
+  const sb = nameOfSub(l.subName, l.sub);
   const n = spanDays(l.from, l.to||l.from);
   return '<div class="lv-item">'
     + '<div class="lv-top"><span class="lv-type '+(TYPE_CLS[l.type]||'t-etc')+'">'+esc(l.type||'휴가')+'</span>'
@@ -1639,11 +1645,8 @@ function leaveFormHTML(){
           + '<option value="">— 해당 없음 —</option>'
           + people.map(x=>'<option value="'+x.id+'"'+(pidSel===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')
           + '</select></div>'
-          + '<div class="fm-row"><label>대리자</label><select class="manage-input" id="lvSub" data-keep>'
-          + '<option value="">— 지정 안 함 —</option>'
-          + people.map(x=>'<option value="'+x.id+'"'+(kv('lvSub','')===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')
-          + '</select></div>'
-          + '<div class="fm-hint">이 기간에는 보안 체크 집계에서 빠지고, 대리자가 대신 체크할 수 있어요.</div></div>'
+          + '<div class="fm-row"><label>대리자</label><input class="manage-input" id="lvSub" data-keep maxlength="20" value="'+esc(kv('lvSub',''))+'" placeholder="이름 입력 (선택)"></div>'
+          + '<div class="fm-hint">대리자를 적으면 이 기간 동안 대리자가 대신 체크해요. 비워두면 집계에서 빠집니다.</div></div>'
         : '')
     + '<div class="modal-actions"><button class="btn ghost" data-act="lv-cancel">취소</button>'
     + '<button class="btn" data-act="lv-save">등록</button></div>'
@@ -1668,15 +1671,14 @@ function saveLeave(){
     const m = (state.people||[]).find(x=>x.name===name);
     if(m) pid = m.id;
   }
-  const sub = pid ? kv('lvSub','') : '';
-  if(sub && sub===pid){ flashToast('대리자는 본인이 아닌 사람으로 골라주세요'); return; }
+  const subName = pid ? String(kv('lvSub','')).trim().slice(0,20) : '';
   if(!ui.admin && !meValid() && !store.get('cl_guest')) store.set('cl_guest', name);
   const id = uid();
   localAdd('cl_mylv', id);
   ui.lvForm = false;
   ui.lvDay = from; ui.lvMonth = from.slice(0,7);
   mutate('addLeave', {id, name, team, sid:st?st.id:'', type:kv('lvType','휴가'),
-    from, to, note:String(kv('lvNote','')).trim(), pid, sub, by:viewerName()||name, at:nowISO()});
+    from, to, note:String(kv('lvNote','')).trim(), pid, subName, by:viewerName()||name, at:nowISO()});
   ui.keep = {};
   flashToast('등록했습니다');
 }
@@ -1848,6 +1850,7 @@ const PLACE_CATS = ['맛집','카페','여행지','쇼핑','생활편의','기�
 function canEditPlace(x){ return ui.admin || localSet('cl_mypl').indexOf(x.id)>=0; }
 function likedByMe(x){ return localSet('cl_like').indexOf(x.id)>=0; }
 function mapUrl(x){
+  if(x.amap) return x.amap;                       // 고덕지도에서 공유한 장소면 그 위치로 바로
   const q = [x.name, x.area].filter(Boolean).join(' ');
   return 'https://uri.amap.com/search?keyword='+encodeURIComponent(q)+'&city='+encodeURIComponent('西安')+'&src=sahmin';
 }
@@ -1895,6 +1898,11 @@ function placesViewHTML(){
 function placeFormHTML(){
   return '<div class="modal-bg" data-act="pl-bg"><div class="modal wide">'
     + '<h4>장소 추천하기</h4><p>가게 이름과 위치만 적어도 돼요. 지도 바로가기는 자동으로 붙어요.</p>'
+    + '<div class="fm-box"><div class="fm-box-t">고덕지도(高德) 공유 붙여넣기 <span style="font-weight:500;color:var(--muted);">· 선택</span></div>'
+    + '<div class="fm-hint">高德 앱에서 장소 → <b>分享</b> → <b>复制链接</b> 후 아래에 붙여넣으면 이름·주소가 자동으로 채워지고, 지도 버튼이 정확한 위치로 열려요.</div>'
+    + '<textarea class="manage-input fm-ta short" id="plPaste" data-keep style="width:100%;min-height:64px;margin-bottom:8px;" placeholder="여기에 붙여넣기">'+esc(kv('plPaste',''))+'</textarea>'
+    + (kv('plAmap','')?'<div class="fm-hint" style="color:var(--go);font-weight:700;">✓ 고덕지도 위치 연결됨</div>':'')
+    + '</div>'
     + '<div class="fm-row"><label>분류</label><select class="manage-input" id="plCat" data-keep>'
     + PLACE_CATS.map(c=>'<option'+(kv('plCat', ui.plCat!=='all'?ui.plCat:'맛집')===c?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div>'
     + '<div class="fm-row"><label>이름</label><input class="manage-input" id="plName" data-keep value="'+esc(kv('plName',''))+'" placeholder="예: 老孙家泡馍 (중국어 이름이면 지도 검색이 정확해요)"></div>'
@@ -1906,10 +1914,32 @@ function placeFormHTML(){
     + '<button class="btn" data-act="pl-save">올리기</button></div>'
     + '</div></div>';
 }
+/* 고덕지도 공유 글 → 이름·주소·링크 */
+function parseAmapShare(txt){
+  const t = String(txt||'');
+  const m = t.match(/https?:\/\/[^\s，,]*amap\.com[^\s，,]*/i) || t.match(/https?:\/\/[^\s，,]+/i);
+  const url = m ? m[0] : '';
+  let rest = t.replace(url,'').replace(/【[^】]*】|\[[^\]]*\]/g,' ')
+    .replace(/我(在|正在)?(使用)?高德地图[^，,\n]*[，,]?|分享(给你)?|位置[:：]?|点击链接[^\n]*|复制[^\n]*|打开[^\n]*|地址[:：]/g,' ');
+  let lines = rest.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(lines.length===1){ const sp = lines[0].split(/\s+/); lines = [sp[0], sp.slice(1).join(' ')].filter(Boolean); }
+  return {url, name:(lines[0]||'').slice(0,40), area:(lines[1]||'').slice(0,60)};
+}
+function applyAmapPaste(el){
+  const r = parseAmapShare(el.value);
+  if(!r.url && !r.name) return;
+  const put = (id, v) => { const e = document.getElementById(id); if(e && v && !e.value.trim()) e.value = v; };
+  put('plName', r.name); put('plArea', r.area);
+  if(/amap\.com/i.test(r.url)) ui.keep.plAmap = r.url;
+  else put('plLink', r.url);
+  render();                                        // 화면 값은 keepForm으로 보존됨
+  flashToast(/amap\.com/i.test(r.url) ? '고덕지도 위치를 연결했어요' : '내용을 채웠어요');
+}
 function savePlace(){
   keepForm();
   const name = String(kv('plName','')).trim();
   if(!name){ flashToast('장소 이름을 입력해 주세요'); return; }
+  const amap = String(kv('plAmap','')).trim();
   let link = String(kv('plLink','')).trim();
   if(link && !/^https?:\/\//i.test(link)) link = '';         // 주소 형식이 아니면 버림
   const by = String(kv('plBy','')).trim();
@@ -1918,7 +1948,7 @@ function savePlace(){
   localAdd('cl_mypl', id);
   ui.plForm = false; ui.plSort = 'new';
   mutate('addPlace', {id, cat:kv('plCat','맛집'), name, area:String(kv('plArea','')).trim(),
-    note:String(kv('plNote','')).trim().slice(0,300), link, by, at:nowISO()});
+    note:String(kv('plNote','')).trim().slice(0,300), link, amap, by, at:nowISO()});
   ui.keep = {};
   flashToast('추천을 올렸습니다');
 }
@@ -2509,7 +2539,7 @@ function render(){
              : (pendingCount()>0?'저장 중…':'저장됨 · 최신'))+'</div>';
   html += '<div class="mine">'
         + (meValid()
-            ? '내 이름: <b>'+esc(meName())+'</b><button data-act="change-me">변경</button>'
+            ? '내 이름: <b>'+esc(meName())+'</b>'+(subPid()&&personOf(subPid())?' <span style="color:var(--muted);">('+esc(personOf(subPid()).name)+' 대리)</span>':'')+'<button data-act="change-me">변경</button>'
             : '')
         + '<span class="ver">v'+APP_VER+'</span></div>';
   {
@@ -2532,7 +2562,14 @@ function render(){
     html += '<div class="pick"><h2>본인 이름을 선택하세요</h2>'
           + '<p>선택한 사람의 체크만 수정할 수 있어요. 이 폰에 기억되고 나중에 바꿀 수 있어요.</p><div class="pick-grid">';
     people.forEach(p=>{ html += '<button data-act="pick-me" data-id="'+p.id+'">'+esc(p.name)+'</button>'; });
-    html += '</div></div>';
+    html += '</div>';
+    const subs = people.filter(p=>subOf(p.id, todayKey()));
+    if(subs.length){
+      html += '<h2 style="margin-top:18px;">대리자이신가요?</h2><p>대신 체크할 팀장을 고르세요. 휴가가 끝나면 자동으로 풀려요.</p><div class="pick-grid">'
+            + subs.map(p=>'<button data-act="pick-me" data-id="sub:'+p.id+'">'+esc(subOf(p.id, todayKey()))+'<small class="nm-sub">'+esc(p.name)+' 대리</small></button>').join('')
+            + '</div>';
+    }
+    html += '</div>';
     if(pinModal) html += pinModalHTML();
     const ky = window.scrollY || document.documentElement.scrollTop || 0;
     app.innerHTML = html;
@@ -2554,9 +2591,9 @@ function render(){
       const absent = isAbsent(p.id), sid = subOf(p.id), byName = checkedBy(p.id);
       html += '<div class="card-head" data-act="expand" data-id="'+p.id+'">'
             + '<span class="name">'+esc(p.name)
-            + (p.id===ME?' <span class="tag-me">나</span>':'')
+            + ((p.id===ME || ME==='sub:'+p.id)?' <span class="tag-me">나</span>':'')
             + (absent?' <span class="tag-abs">부재</span>':'')
-            + (sid?' <span class="tag-sub">대리 '+esc(subName(p.id))+'</span>':'')
+            + (sid?'<small class="nm-sub">대리 '+esc(sid)+'</small>':'')
             + '</span>'
             + '<div class="card-meter">'
             + ((absent && !sid)
@@ -2589,7 +2626,7 @@ function render(){
             html += '<div class="done-row">';
             if(!(ui.reorder && ui.admin)){
               html += '<button class="done-btn'+(done?'':' part')+'" data-act="confirm" data-id="'+p.id+'">'
-                    + (sid&&sid===ME ? '대리 확인 ('+prog+'/'+tot+')'
+                    + (sid&&ME==='sub:'+p.id ? '대리 확인 ('+prog+'/'+tot+')'
                        : (done?'확인 (이 시간대 완료)':'확인 ('+prog+'/'+tot+' 체크됨)'))+'</button>';
             }
             if(ui.admin){
@@ -2641,11 +2678,7 @@ function render(){
             + '<span class="span-tilde">~</span>'
             + '<input class="manage-input" type="date" data-act="abs-to" data-id="'+pp.id+'" value="'+esc(pp.absTo||'')+'"></div>'
             + '<div class="abs-row"><span class="abs-lab">대리자</span>'
-            + '<select class="manage-input" data-act="set-sub" data-id="'+pp.id+'">'
-            + '<option value="">— 지정 안 함 —</option>'
-            + people.filter(x=>x.id!==pp.id).map(x=>
-                '<option value="'+x.id+'"'+((pp.sub===x.id)?' selected':'')+'>'+esc(x.name)+'</option>').join('')
-            + '</select>'
+            + '<input class="manage-input" data-act="set-subname" data-id="'+pp.id+'" value="'+esc(nameOfSub(pp.subName, pp.sub))+'" maxlength="20" placeholder="이름 입력 (선택)">'
             + '<button class="btn ghost" data-act="clear-abs" data-id="'+pp.id+'">해제</button></div>'
             + '</div>';
     });
@@ -3011,7 +3044,7 @@ app.addEventListener('change', e=>{
   else if(act==='slot-name') mutate('renameSlot',{slot:ui.slot, label:el.value});
   else if(act==='abs-from') mutate('setAbsence',{personId:el.getAttribute('data-id'), field:'absFrom', value:el.value});
   else if(act==='abs-to') mutate('setAbsence',{personId:el.getAttribute('data-id'), field:'absTo', value:el.value});
-  else if(act==='set-sub') mutate('setSub',{personId:el.getAttribute('data-id'), sub:el.value});
+  else if(act==='set-subname') mutate('setSubName',{personId:el.getAttribute('data-id'), name:el.value});
   else if(act==='set-email') mutate('setEmail',{personId:el.getAttribute('data-id'), email:el.value});
   else if(act==='slot-alarm') mutate('setSlotAlarm',{slot:el.getAttribute('data-id'), on:el.checked});
   else if(act==='slot-time') mutate('setSlotTime',{slot:el.getAttribute('data-id'), time:el.value});
@@ -3045,6 +3078,10 @@ app.addEventListener('change', e=>{
   else if(act==='mn-info') mutate('setMenuInfo',{text:el.value}, false);
 });
 
+app.addEventListener('input', e=>{
+  const t=e.target;
+  if(t && t.id==='plPaste' && /https?:\/\//.test(t.value)){ clearTimeout(t._pt); t._pt=setTimeout(()=>applyAmapPaste(t), 250); }
+});
 app.addEventListener('keydown', e=>{
   if(e.key!=='Enter') return;
   const t=e.target;
