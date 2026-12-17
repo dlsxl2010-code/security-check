@@ -469,6 +469,67 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 .c-sos{--c:#D23B2A;--cs:#FDEFED;--cl:#F2C5BE;}
 .c-poll{--c:#7A45B0;--cs:#F4EEFA;--cl:#DCCBEE;}
 .c-talk{--c:#B8860B;--cs:#FBF6E6;--cl:#EEDDAA;}
+.c-fx{--c:#0E7C86;--cs:#E8F5F6;--cl:#B5DDE1;}
+/* ── 내 이름 ── */
+.me-bar{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:8px 12px;margin-bottom:10px;}
+.me-bar b{color:var(--ink);}
+.me-bar .pl-btn{margin-left:auto;}
+.me-note{margin-left:auto;font-size:11px;}
+/* ── 환율 ── */
+.fx-adm{display:flex;gap:6px;margin-top:10px;}
+.fx-adm .manage-input{flex:1;min-width:0;}
+.fx-adm .btn{flex:none;padding:9px 11px;font-size:12.5px;}
+.fx-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:6px;}
+.fx-row{display:flex;align-items:center;gap:10px;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;}
+.fx-row:focus-within{border-color:#0E7C86;}
+.fx-cur{flex:none;width:46px;font-size:22px;font-weight:800;color:#0E7C86;display:flex;flex-direction:column;line-height:1.1;}
+.fx-cur i{font-style:normal;font-size:10.5px;color:var(--muted);font-weight:600;}
+.fx-in{flex:1;min-width:0;border:none;background:transparent;font-size:26px;font-weight:800;text-align:right;color:var(--ink);font-family:inherit;outline:none;padding:4px 0;}
+.fx-mid{text-align:center;font-size:11.5px;color:var(--muted);padding:5px 0;}
+.fx-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.fx-chips .chip{flex:1 0 auto;}
+.fx-table{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.fx-table div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 11px;display:flex;justify-content:space-between;gap:6px;font-size:12.5px;}
+.fx-table span{color:var(--muted);}
+.fx-links{display:flex;gap:6px;justify-content:center;margin-top:12px;}
+.c-saju{--c:#B4235F;--cs:#FCEEF4;--cl:#F0C4D6;}
+.segbar.grid .lseg:last-child:nth-child(3n+1){grid-column:1/-1;}
+.segbar.grid .lseg:last-child:nth-child(3n+2){grid-column:span 2;}
+/* ── 오늘의 사주 ── */
+.sj-form{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);}
+.sj-today{background:linear-gradient(160deg,#2A1730,#3B1F3F);color:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);}
+.sj-th{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:#D9C3DF;}
+.sj-th b{color:#fff;}
+.sj-star{color:#FFC94D;font-size:15px;letter-spacing:1px;white-space:nowrap;}
+.sj-star i{font-style:normal;color:#5E4463;}
+.sj-ss{margin-top:10px;font-size:12px;color:#D9C3DF;}
+.sj-ss b{color:#FFC94D;font-size:13px;}
+.sj-main{font-size:17px;font-weight:700;line-height:1.5;margin-top:4px;word-break:keep-all;}
+.sj-rel{margin-top:10px;font-size:12.5px;line-height:1.5;border-radius:10px;padding:8px 10px;}
+.sj-rel.good{background:rgba(127,224,195,.15);color:#B9F1DF;}
+.sj-rel.bad{background:rgba(255,120,100,.16);color:#FFC7BD;}
+.sj-rows{margin-top:12px;display:flex;flex-direction:column;gap:7px;}
+.sj-rows div{display:flex;gap:10px;font-size:13.5px;line-height:1.5;color:#F1E6F3;word-break:keep-all;}
+.sj-rows span{flex:0 0 32px;font-size:11.5px;font-weight:800;color:#FFC94D;padding-top:2px;}
+.sj-lucky{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px;}
+.sj-lucky div{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 4px;text-align:center;}
+.sj-lucky i{display:block;font-style:normal;font-size:10.5px;color:#D9C3DF;}
+.sj-lucky b{font-size:15px;}
+.sj-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);}
+.sj-pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.sj-p{text-align:center;background:var(--paper);border-radius:11px;padding:8px 2px;}
+.sj-pl{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:4px;}
+.sj-ch{font-size:24px;font-weight:800;line-height:1.25;}
+.sj-pk{font-size:11.5px;color:var(--muted);margin-top:3px;}
+.sj-p.none .sj-ch{color:#C3CBD5;}
+.o0{color:#2E8B57;} .o1{color:#D9452B;} .o2{color:#B8860B;} .o3{color:#7D8A99;} .o4{color:#2F5D8C;}
+.sj-oh{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px;}
+.sj-ohc{display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;border:1px solid var(--line);border-radius:9px;padding:5px 0;}
+.sj-ohc span{font-weight:800;}
+.sj-me{margin-top:12px;font-size:13px;line-height:1.6;color:var(--ink);}
+.sj-me b{font-size:14px;}
+.sj-foot{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:12px;color:var(--muted);}
+.sj-foot .pl-btn:first-of-type{margin-left:auto;}
 /* ── 비상 연락망 ── */
 .ct-list{display:flex;flex-direction:column;gap:7px;}
 .ct{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:var(--shadow);}
@@ -765,10 +826,10 @@ let ui = { admin:false, expanded:{}, ready:false, online:true, justCreated:false
            setupBusy:false, setupErr:'', joinErr:'', howto:false, toast:null, noticeText:null,
            date: todayKey(), slot: DEFAULT_SLOTS[0].id, reorder:false,
            tab: ({board:'life', place:'life'}[store.get('cl_tab')] || store.get('cl_tab') || 'check'),
-           lifeSub: (['place','menu','sos','poll','talk'].indexOf(store.get('cl_life'))>=0 ? store.get('cl_life') : 'board'), lvMonth: todayKey().slice(0,7), lvDay: todayKey(),
+           lifeSub: (['place','menu','sos','poll','talk','saju','fx'].indexOf(store.get('cl_life'))>=0 ? store.get('cl_life') : 'board'), lvMonth: todayKey().slice(0,7), lvDay: todayKey(),
            lvForm:false, postForm:null, postCat:'all', postOpen:{}, nameAsk:null, keep:{},
            plForm:false, plCat:'all', plSort:'new',
-           roster:false, lvTeam:'all', rqForm:false, rqFilter:'all', rqOpen:{}, mnDay:'', stQ:'', ctForm:null, poForm:false, tkForm:false, talkShow:null, talkQ:'', talkCat:'기본', pollPick:{}, pollEdit:{}, pollWho:{}, leadModal:false, leadErr:false, mnZoom:null, mnZoomBig:false, mnBusy:'' };
+           roster:false, lvTeam:'all', rqForm:false, rqFilter:'all', rqOpen:{}, mnDay:'', stQ:'', sjEdit:false, fxCny:'', fxKrw:'', ctForm:null, poForm:false, tkForm:false, talkShow:null, talkQ:'', talkCat:'기본', pollPick:{}, pollEdit:{}, pollWho:{}, leadModal:false, leadErr:false, mnZoom:null, mnZoomBig:false, mnBusy:'' };
 let pinModal = false, pinErr = false;
 
 /* ---- 저장소 ---- */
@@ -1077,6 +1138,7 @@ function applyAction(s, action, p){
       if(ok.length){ x.votes[p.key] = x.multi ? ok : ok.slice(0,1); if(p.name) x.names[p.key]=String(p.name).slice(0,20); }
       break;
     }
+    case 'renameVoter': (s.polls||[]).forEach(x=>{ if(x.votes && x.votes[p.key] && !x.anon){ x.names=x.names||{}; x.names[p.key]=String(p.name||'').slice(0,20); } }); break;
     case 'closePoll': { const x=(s.polls||[]).find(y=>y.id===p.id); if(x) x.closed=!!p.on; break; }
     case 'removePoll': s.polls=(s.polls||[]).filter(x=>x.id!==p.id); break;
     case 'addPhrase': {
@@ -1086,6 +1148,7 @@ function applyAction(s, action, p){
       break;
     }
     case 'removePhrase': s.phrases=(s.phrases||[]).filter(x=>x.id!==p.id); break;
+    case 'setFx': s.fx = {rate:+p.rate||0, at:p.at||''}; break;
     case 'setMenuInfo': s.menuInfo = String(p.text||'').slice(0,120); break;
 
     /* 공지판 */
@@ -1180,7 +1243,7 @@ const INSTANT = {toggle:1, moveItem:1, renameItem:1, removeItem:1, removePerson:
                  setAbsence:1, setSub:1, clearAbsence:1, setEmail:1,
                  addLeave:1, removeLeave:1, addPost:1, editPost:1, removePost:1, pinPost:1, readPost:1,
                  addPlace:1, removePlace:1, likePlace:1,
-                 setStaffPhone:1, setContact:1, removeContact:1, addPoll:1, vote:1, closePoll:1, removePoll:1, addPhrase:1, removePhrase:1, setSubName:1, setLeaderPin:1, bumpLeadRev:1, renameStaff:1, addSlot:1, removeSlot:1, setSlotShort:1, renameSlot2:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, setMenuInfo:1, };
+                 renameVoter:1, setFx:1, setStaffPhone:1, setContact:1, removeContact:1, addPoll:1, vote:1, closePoll:1, removePoll:1, addPhrase:1, removePhrase:1, setSubName:1, setLeaderPin:1, bumpLeadRev:1, renameStaff:1, addSlot:1, removeSlot:1, setSlotShort:1, renameSlot2:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, setMenuInfo:1, };
 
 /* 화면을 다시 그려야만 결과가 보이는 동작들 (순서 이동·삭제 등) */
 const NEEDS_RENDER = {moveItem:1, removeItem:1, removePerson:1,
@@ -1188,7 +1251,7 @@ const NEEDS_RENDER = {moveItem:1, removeItem:1, removePerson:1,
                       clearDay:1, clearSlot:1,
                       addLeave:1, removeLeave:1, addPost:1, editPost:1, removePost:1, pinPost:1, readPost:1,
                  addPlace:1, removePlace:1, likePlace:1,
-                 addSlot:1, removeSlot:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, setContact:1, removeContact:1, addPoll:1, vote:1, closePoll:1, removePoll:1, addPhrase:1, removePhrase:1};
+                 addSlot:1, removeSlot:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, renameVoter:1, setFx:1, setContact:1, removeContact:1, addPoll:1, vote:1, closePoll:1, removePoll:1, addPhrase:1, removePhrase:1};
 
 function mutate(action, payload, quick){
   const p = payload||{};
@@ -1839,7 +1902,6 @@ function saveLeave(){
   const subTyped = String(kv('lvSub','')).trim().slice(0,20);
   if(subTyped && !pid){ flashToast('대리자를 쓰려면 위에서 팀장을 선택해 주세요'); return; }
   const subName = pid ? subTyped : '';
-  if(!ui.admin && !meValid() && !store.get('cl_guest')) store.set('cl_guest', name);
   const id = uid();
   localAdd('cl_mylv', id);
   ui.lvForm = false;
@@ -1972,7 +2034,7 @@ function savePost(){
 
 function nameAskHTML(){
   return '<div class="modal-bg" data-act="name-bg"><div class="modal">'
-    + '<h4>이름을 알려주세요</h4><p>'+(ui.nameAsk && ui.nameAsk.pollId ? '이 투표는 이름이 공개돼요. ' : '누가 확인했는지 기록됩니다. ')+'한 번 입력하면 이 기기에 기억돼요.</p>'
+    + '<h4>'+(ui.nameAsk && ui.nameAsk.rename ? '이 폰의 이름' : '이름을 알려주세요')+'</h4><p>'+(ui.nameAsk && ui.nameAsk.rename ? '투표·확인 기록에 이 이름이 쓰여요. 본인 이름으로 바꿔주세요. ' : '')+(ui.nameAsk && ui.nameAsk.pollId ? '이 투표는 이름이 공개돼요. ' : '누가 확인했는지 기록됩니다. ')+'한 번 입력하면 이 기기에 기억돼요.</p>'
     + '<input class="manage-input" id="askName" data-keep style="width:100%;" value="'+esc(kv('askName',''))+'" placeholder="예: 홍길동">'
     + '<div class="modal-actions"><button class="btn ghost" data-act="name-cancel">취소</button>'
     + '<button class="btn" data-act="name-save">확인</button></div></div></div>';
@@ -2025,8 +2087,10 @@ function lifeViewHTML(){
     + s('sos','비상 연락망', '')
     + s('poll','투표·설문', pv?' <span class="tab-badge tabnum">'+pv+'</span>':'')
     + s('talk','중국어 회화', '')
+    + s('saju','오늘의 사주', '')
+    + s('fx','원/위안 환율', '')
     + '</div>'
-    + ({place:placesViewHTML, menu:menuViewHTML, sos:contactsViewHTML, poll:pollsViewHTML, talk:talkViewHTML}[ui.lifeSub] || boardViewHTML)();
+    + ({place:placesViewHTML, menu:menuViewHTML, sos:contactsViewHTML, poll:pollsViewHTML, talk:talkViewHTML, saju:sajuViewHTML, fx:fxViewHTML}[ui.lifeSub] || boardViewHTML)();
 }
 
 
@@ -2706,6 +2770,10 @@ function pollsViewHTML(){
   const all = (state.polls||[]).slice().sort((a,b)=>(pollClosed(a)?1:0)-(pollClosed(b)?1:0) || (b.at||'').localeCompare(a.at||''));
   let h = headHTML('투표 · 설문', '<div class="lv-today">회식 장소, 메뉴, 일정처럼 함께 정할 일을 누구나 올릴 수 있어요.</div>'
     + '<button class="btn" data-act="po-new" style="width:100%;margin-top:12px;">투표 만들기</button>');
+  const nm = viewerName();
+  h += '<div class="me-bar">'+(nm ? '이 폰의 이름 <b>'+esc(nm)+'</b>' : '이 폰에 저장된 이름이 없어요')
+     + (meValid() && !subPid() ? '<span class="me-note">보안 조회에서 선택한 팀장 이름</span>' : '<button class="pl-btn" data-act="me-name">'+(nm?'변경':'이름 입력')+'</button>')
+     + '</div>';
   h += all.length ? '<div class="posts">'+all.map(pollHTML).join('')+'</div>'
        : '<div class="vacant">아직 투표가 없어요.<br><b>투표 만들기</b>로 첫 투표를 올려보세요.</div>';
   return h;
@@ -2902,6 +2970,223 @@ function saveTalk(){
   ui.tkForm = false; ui.keep = {}; ui.talkCat = cat;
   mutate('addPhrase', {id:'c'+uid(), cat, ko, zh, py});
   flashToast('추가했습니다');
+}
+
+
+/* ===================== 오늘의 사주 (재미용 · 생년월일은 이 폰에만 저장) ===================== */
+const GAN_H = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'], GAN_K = ['갑','을','병','정','무','기','경','신','임','계'];
+const JI_H  = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'], JI_K = ['자','축','인','묘','진','사','오','미','신','유','술','해'];
+const DDI   = ['쥐','소','호랑이','토끼','용','뱀','말','양','원숭이','닭','개','돼지'];
+const OH    = ['목','화','토','금','수'];
+const OH_H  = ['木','火','土','金','水'];
+const JI_OH = [4,2,0,0,2,1,1,2,3,3,2,4];                  // 지지 오행
+const OH_COLOR = ['초록','빨강','노랑','흰색','남색'], OH_NUM = [[3,8],[2,7],[5,0],[4,9],[1,6]], OH_DIR = ['동쪽','남쪽','가운데','서쪽','북쪽'];
+const HOURS = [['모름',-1],['자시 23:30~01:29',0],['축시 01:30~03:29',1],['인시 03:30~05:29',2],['묘시 05:30~07:29',3],['진시 07:30~09:29',4],['사시 09:30~11:29',5],
+  ['오시 11:30~13:29',6],['미시 13:30~15:29',7],['신시 15:30~17:29',8],['유시 17:30~19:29',9],['술시 19:30~21:29',10],['해시 21:30~23:29',11]];
+const ILGAN = [
+  ['큰 나무','곧고 당당한 리더형. 한번 정하면 끝까지 밀고 나가요.'],['풀과 덩굴','부드럽고 적응력이 뛰어나요. 끈기가 강점입니다.'],
+  ['태양','밝고 열정적이며 솔직해요. 주변을 환하게 만듭니다.'],['촛불','섬세하고 따뜻해요. 배려심이 깊은 사람입니다.'],
+  ['큰 산','듬직하고 믿음직해요. 사람을 품는 포용력이 있습니다.'],['기름진 땅','실속 있고 꼼꼼해요. 살림과 정리에 강합니다.'],
+  ['바위와 쇠','결단력과 의리가 있어요. 맺고 끊음이 확실합니다.'],['보석','예리하고 깔끔해요. 완성도를 중시하는 완벽주의자.'],
+  ['큰 바다','시야가 넓고 지혜로워요. 자유로운 생각의 소유자.'],['이슬과 비','총명하고 차분해요. 직관이 뛰어납니다.']
+];
+const SIPSIN = ['비견','겁재','식신','상관','편재','정재','편관','정관','편인','정인'];
+const SS_STAR = [3,2,4,3,4,4,2,4,3,4];
+const SS_TXT = {
+  '비견':{t:['나와 같은 기운이 들어오는 날. 주관이 뚜렷해지고 추진력이 붙습니다.','동료와 힘을 합치면 일이 한결 수월해지는 날입니다.','고집이 세질 수 있으니 한 번 더 듣고 결정하세요.'],
+    w:['혼자 끌어안기보다 팀원과 나누면 속도가 납니다.','미뤄둔 일을 밀어붙이기 좋은 날입니다.'],
+    m:['나눠 내는 지출이 생길 수 있어요. 더치페이가 마음 편합니다.','큰 지출보다 지키는 쪽이 유리합니다.'],
+    p:['오랜 동료와의 대화에서 힌트를 얻습니다.','의견이 부딪치면 한 발 물러서는 쪽이 이깁니다.']},
+  '겁재':{t:['경쟁심이 올라오는 날. 승부욕을 일에 쏟으면 결과가 좋습니다.','예상 못한 변수가 생길 수 있으니 여유를 두세요.','욕심을 조금 덜어내면 오히려 얻는 게 많습니다.'],
+    w:['막판 변경 요청에 대비해 두세요.','남의 몫까지 떠안지 않도록 선을 그으세요.'],
+    m:['충동구매 주의. 장바구니는 하루 묵혀 두세요.','오늘 빌려준 돈은 돌아오기 어렵습니다.'],
+    p:['말 한마디가 오해를 부를 수 있으니 부드럽게.','경쟁보다 협력이 길게 이깁니다.']},
+  '식신':{t:['여유와 즐거움이 함께하는 날. 맛있는 걸 먹으면 운이 더 올라요.','아이디어가 술술 나오는 날입니다.','마음이 넉넉해지고 표정이 밝아지는 하루.'],
+    w:['꼼꼼함보다 창의력이 빛나는 날. 새 방법을 시도해 보세요.','손에 익은 일을 차근차근 하면 칭찬이 따라옵니다.'],
+    m:['먹고 즐기는 데 쓰는 돈은 아깝지 않은 날.','작은 부수입이나 득템 운이 있습니다.'],
+    p:['동료에게 간식 한 번 돌리면 분위기가 확 삽니다.','편한 사람과의 식사가 큰 힘이 됩니다.']},
+  '상관':{t:['말솜씨와 표현력이 살아나는 날. 단, 윗사람 앞에선 한 템포 쉬고.','답답한 걸 못 참는 날. 감정은 잠시 내려두세요.','재능을 드러내기 좋은 날입니다.'],
+    w:['발표나 보고에서 존재감이 드러납니다.','규정과 절차는 한 번 더 확인하세요.'],
+    m:['기분 따라 쓰는 지출을 조심하세요.','실력이 곧 돈이 되는 흐름입니다.'],
+    p:['직설적인 말이 상처가 될 수 있어요. 돌려 말하기.','새로운 사람과 대화가 잘 통합니다.']},
+  '편재':{t:['활동 범위가 넓어지고 기회가 많은 날.','바쁘지만 얻는 것도 많은 하루입니다.','통 크게 움직이면 성과가 따라옵니다.'],
+    w:['여러 일을 동시에 처리하는 능력이 빛납니다.','현장을 직접 돌아보면 놓친 걸 찾습니다.'],
+    m:['뜻밖의 수입이나 좋은 정보가 들어옵니다.','씀씀이도 커질 수 있으니 한도를 정해 두세요.'],
+    p:['사람을 만날수록 운이 트입니다. 약속을 잡아보세요.','인맥에서 좋은 소식이 들려옵니다.']},
+  '정재':{t:['차분하고 안정적인 하루. 계획대로 흘러갑니다.','성실함이 인정받는 날입니다.','작은 것부터 정리하면 마음까지 정돈됩니다.'],
+    w:['꼼꼼한 확인이 실수를 막아줍니다.','정리·정산·문서 작업에 특히 좋은 날입니다.'],
+    m:['저축이나 지출 정리에 좋은 날. 가계부를 써 보세요.','알뜰한 선택이 이득으로 돌아옵니다.'],
+    p:['약속을 잘 지키면 신뢰가 쌓입니다.','가족에게 안부 전화 한 통 어떨까요?']},
+  '편관':{t:['긴장감이 있는 날. 집중하면 큰 일을 해냅니다.','압박이 오지만 버티면 한 단계 성장합니다.','무리하지 말고 페이스 조절이 중요합니다.'],
+    w:['갑작스러운 지시나 일정 변경에 유연하게 대응하세요.','안전·보안 수칙을 평소보다 철저히 지키세요.'],
+    m:['예상치 못한 지출이 생길 수 있어요.','급한 결정은 하루 미루는 게 좋습니다.'],
+    p:['요구가 많은 날이에요. 주고받은 내용은 기록으로 남기세요.','날 선 말보다 차분한 설명이 통합니다.']},
+  '정관':{t:['질서와 원칙이 통하는 날. 바르게 가면 인정받습니다.','명예운이 좋은 하루입니다.','책임감이 빛나는 날입니다.'],
+    w:['보고와 결재가 순조롭게 진행됩니다.','맡은 역할을 다하면 좋은 평가가 따릅니다.'],
+    m:['정해진 수입 안에서 계획적으로 쓰면 편안합니다.','무리한 투자보다 안정이 답입니다.'],
+    p:['윗사람과의 관계가 좋아지는 날.','공적인 자리에서 신뢰를 얻습니다.']},
+  '편인':{t:['생각이 깊어지는 날. 혼자만의 시간이 도움이 됩니다.','직감이 잘 맞는 날입니다.','새로운 것을 배우기 좋은 하루.'],
+    w:['자료 조사나 공부에 집중하면 효율이 높습니다.','익숙하지 않은 방식에서 해답이 보입니다.'],
+    m:['지출보다 자기계발에 쓰는 돈이 남습니다.','돈 계산은 두 번 확인하세요.'],
+    p:['말수가 줄 수 있어요. 먼저 인사 한마디.','조언을 구하면 의외의 답을 얻습니다.']},
+  '정인':{t:['도움의 손길이 들어오는 날. 마음이 편안해집니다.','배우고 익히는 데 운이 따릅니다.','어른이나 선배의 덕을 보는 하루.'],
+    w:['문서·자격·계약 관련 일이 잘 풀립니다.','모르는 건 물어보면 바로 해결됩니다.'],
+    m:['큰돈보다 마음의 여유가 생기는 날.','선물이나 대접을 받을 수 있어요.'],
+    p:['따뜻한 말 한마디가 오래 기억됩니다.','가족이나 고향 소식에 힘이 납니다.']}
+};
+const HEALTH = ['스트레칭으로 굳은 몸을 풀어주세요. 눈도 자주 쉬게 해 주세요.','열이 오르기 쉬운 날. 물을 자주 마시고 과음은 피하세요.',
+  '과식 주의. 따뜻한 음식이 속을 편하게 합니다.','호흡기 조심. 미세먼지가 많으면 마스크를 꼭 챙기세요.','몸이 차가워지기 쉬워요. 따뜻하게 입고 잠을 충분히 주무세요.'];
+const LIUHE = {0:1,1:0,2:11,11:2,3:10,10:3,4:9,9:4,5:8,8:5,6:7,7:6};
+
+function jdn(y,m,d){ const a=Math.floor((14-m)/12), yy=y+4800-a, mm=m+12*a-3;
+  return d+Math.floor((153*mm+2)/5)+365*yy+Math.floor(yy/4)-Math.floor(yy/100)+Math.floor(yy/400)-32045; }
+const dayIdx = (y,m,d) => ((jdn(y,m,d)+49)%60+60)%60;      // 0 = 甲子 (2000-01-01 = 戊午)
+const JEOL = [6,4,6,5,6,6,7,8,8,8,7,7];                     // 월별 절입일(근사)
+function sajuOf(b){
+  const y=b.y, m=b.m, d=b.d;
+  const sy = (m<2 || (m===2 && d<JEOL[1])) ? y-1 : y;
+  const yi = ((sy-4)%60+60)%60;
+  const mBr = d>=JEOL[m-1] ? m%12 : (m-1)%12;
+  const mi = (mBr-2+12)%12;
+  const mStem = ((yi%10)*2+2+mi)%10;
+  const di = dayIdx(y,m,d);
+  const p = {year:[yi%10, yi%12], month:[mStem, mBr], day:[di%10, di%12], hour:null};
+  if(b.h>=0) p.hour = [((di%10)%5*2 + b.h)%10, b.h];
+  return p;
+}
+function tenGod(me, o){
+  const em=Math.floor(me/2), eo=Math.floor(o/2), same=(me%2)===(o%2);
+  const r = (eo-em+5)%5;                                   // 0 같음 1 내가 생 2 내가 극 3 나를 극 4 나를 생
+  return SIPSIN[r*2 + (same?0:1)];
+}
+function hashN(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+const pick = (arr, seed) => arr[seed % arr.length];
+function sajuProfile(){ try { const v=JSON.parse(store.get('cl_saju')||'null'); return (v && v.y) ? v : null; } catch(e){ return null; } }
+
+function pillarHTML(label, p){
+  if(!p) return '<div class="sj-p none"><div class="sj-pl">'+label+'</div><div class="sj-ch">?</div><div class="sj-ch">?</div><div class="sj-pk">모름</div></div>';
+  const g=p[0], j=p[1];
+  return '<div class="sj-p"><div class="sj-pl">'+label+'</div>'
+    + '<div class="sj-ch o'+Math.floor(g/2)+'">'+GAN_H[g]+'</div><div class="sj-ch o'+JI_OH[j]+'">'+JI_H[j]+'</div>'
+    + '<div class="sj-pk">'+GAN_K[g]+JI_K[j]+'</div></div>';
+}
+
+function sajuViewHTML(){
+  const b = sajuProfile();
+  let h = headHTML('오늘의 사주', '<div class="lv-today">재미로 보는 오늘의 운세예요. 생년월일은 <b>이 폰에만</b> 저장되고 다른 사람은 볼 수 없어요.</div>');
+  if(!b || ui.sjEdit){
+    const v = b || {};
+    const ds = b ? (b.y+'-'+String(b.m).padStart(2,'0')+'-'+String(b.d).padStart(2,'0')) : '';
+    h += '<div class="lv-sec"><div class="sj-form">'
+      + '<div class="fm-row"><label>생년월일</label><input class="manage-input" type="date" id="sjDate" value="'+ds+'" min="1930-01-01" max="2015-12-31"></div>'
+      + '<div class="fm-row"><label>태어난 시</label><select class="manage-input" id="sjHour">'
+      + HOURS.map(([l,v2])=>'<option value="'+v2+'"'+(((v.h===undefined?-1:v.h))===v2?' selected':'')+'>'+l+'</option>').join('')+'</select></div>'
+      + '<div class="fm-hint">양력 생일로 입력하세요. 절기가 바뀌는 날 태어났다면 월주가 하루쯤 다르게 나올 수 있어요.</div>'
+      + '<div class="modal-actions">'+(b?'<button class="btn ghost" data-act="sj-cancel">취소</button>':'')
+      + '<button class="btn" data-act="sj-save">'+(b?'저장':'내 사주 보기')+'</button></div>'
+      + '</div></div>';
+    return h;
+  }
+  const P = sajuOf(b);
+  const me = P.day[0], myJi = P.day[1];
+  const t = new Date(), ty=t.getFullYear(), tm=t.getMonth()+1, td=t.getDate();
+  const ti = dayIdx(ty,tm,td), tG = ti%10, tJ = ti%12;
+  const ss = tenGod(me, tG);
+  const rel = LIUHE[myJi]===tJ ? 'hap' : (Math.abs(myJi-tJ)===6 ? 'chung' : '');
+  const star = Math.max(1, Math.min(5, SS_STAR[SIPSIN.indexOf(ss)] + (rel==='hap'?1:rel==='chung'?-1:0)));
+  const seed = hashN(todayKey()+'|'+b.y+b.m+b.d+'|'+b.h);
+  const T = SS_TXT[ss];
+  /* 오행 분포 → 가장 약한 기운을 행운으로 */
+  const cnt=[0,0,0,0,0];
+  [P.year,P.month,P.day,P.hour].forEach(p=>{ if(!p) return; cnt[Math.floor(p[0]/2)]++; cnt[JI_OH[p[1]]]++; });
+  const minV = Math.min(...cnt), weak = cnt.map((c,i)=>c===minV?i:-1).filter(i=>i>=0);
+  const lucky = weak.indexOf((Math.floor(me/2)+4)%5)>=0 ? (Math.floor(me/2)+4)%5 : weak[seed%weak.length];
+  const num = OH_NUM[lucky][(seed>>3)%2] || 10;
+
+  h += '<div class="sj-today">'
+    + '<div class="sj-th"><span>'+esc(labelOf(todayKey()))+' · 일진 <b>'+GAN_H[tG]+JI_H[tJ]+'</b> ('+GAN_K[tG]+JI_K[tJ]+')</span>'
+    + '<span class="sj-star">'+'★'.repeat(star)+'<i>'+'★'.repeat(5-star)+'</i></span></div>'
+    + '<div class="sj-ss">오늘의 기운 · <b>'+ss+'</b></div>'
+    + '<div class="sj-main">'+esc(pick(T.t, seed))+'</div>'
+    + (rel==='hap' ? '<div class="sj-rel good">오늘 일진과 내 일지가 <b>합(合)</b>을 이뤄 일이 매끄럽게 풀립니다.</div>' : '')
+    + (rel==='chung' ? '<div class="sj-rel bad">오늘 일진과 내 일지가 <b>충(沖)</b>이라 변동이 많을 수 있어요. 이동·운전·현장 안전에 한 번 더 주의!</div>' : '')
+    + '<div class="sj-rows">'
+    + '<div><span>일</span>'+esc(pick(T.w, seed>>2))+'</div>'
+    + '<div><span>금전</span>'+esc(pick(T.m, seed>>4))+'</div>'
+    + '<div><span>대인</span>'+esc(pick(T.p, seed>>6))+'</div>'
+    + '<div><span>건강</span>'+esc(HEALTH[Math.floor(tG/2)])+'</div>'
+    + '</div>'
+    + '<div class="sj-lucky"><div><i>행운의 색</i><b>'+OH_COLOR[lucky]+'</b></div><div><i>숫자</i><b>'+num+'</b></div><div><i>방향</i><b>'+OH_DIR[lucky]+'</b></div></div>'
+    + '</div>';
+
+  h += '<div class="lv-sec"><div class="lv-sec-h">나의 사주팔자</div><div class="sj-card">'
+    + '<div class="sj-pillars">'+pillarHTML('시주',P.hour)+pillarHTML('일주',P.day)+pillarHTML('월주',P.month)+pillarHTML('년주',P.year)+'</div>'
+    + '<div class="sj-oh">'+OH.map((o,i)=>'<div class="sj-ohc"><span class="o'+i+'">'+OH_H[i]+'</span><b>'+cnt[i]+'</b></div>').join('')+'</div>'
+    + '<div class="sj-me"><b>'+GAN_K[me]+OH[Math.floor(me/2)]+'('+GAN_H[me]+OH_H[Math.floor(me/2)]+') · '+ILGAN[me][0]+'</b><br>'+esc(ILGAN[me][1])+'</div>'
+    + '<div class="sj-foot">'+b.y+'.'+b.m+'.'+b.d+' · '+DDI[P.year[1]]+'띠'+(b.h>=0?' · '+HOURS[b.h+1][0].split(' ')[0]:'')
+    + '<button class="pl-btn" data-act="sj-edit">수정</button><button class="pl-btn" data-act="sj-del">지우기</button></div>'
+    + '</div></div>'
+    + '<div class="fm-hint" style="text-align:center;margin-top:12px;">재미로만 봐 주세요 🙂</div>';
+  return h;
+}
+function saveSaju(){
+  const dv = (document.getElementById('sjDate')||{}).value || '';
+  const hv = parseInt((document.getElementById('sjHour')||{}).value||'-1', 10);
+  const m = dv.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(!m){ flashToast('생년월일을 입력해 주세요'); return; }
+  store.set('cl_saju', JSON.stringify({y:+m[1], m:+m[2], d:+m[3], h:isNaN(hv)?-1:hv}));
+  ui.sjEdit = false; render(); window.scrollTo(0,0);
+}
+
+
+/* ===================== 원/위안 환율 계산기 ===================== */
+const fmtN = (n, dec) => isFinite(n) ? Number(n).toLocaleString('ko-KR', {maximumFractionDigits:dec||0}) : '';
+const numOf = v => { const n = parseFloat(String(v||'').replace(/[^\d.]/g,'')); return isFinite(n) ? n : NaN; };
+function fxRate(){ const r = (state.fx||{}).rate; return (r>50 && r<500) ? r : 0; }
+function fxViewHTML(){
+  const r = fxRate(), fx = state.fx||{};
+  let h = headHTML('원/위안 환율', '<div class="lv-today">'
+    + (r ? '기준 환율 <b class="tabnum">1위안 = '+fmtN(r,2)+'원</b>'+(fx.at?' · '+esc(fmtAt(fx.at))+' 기준':'')
+         : '아직 환율이 등록되지 않았어요.'+(ui.admin?'':' 관리자에게 알려주세요.'))
+    + '</div>'
+    + (ui.admin ? '<div class="fx-adm"><input class="manage-input" id="fxRateIn" inputmode="decimal" value="'+(r||'')+'" placeholder="1위안 = ? 원">'
+        + '<button class="btn ghost" data-act="fx-fetch">최신 불러오기</button><button class="btn" data-act="fx-save">저장</button></div>'
+        + '<div class="fm-hint">최신 불러오기는 관리자 폰에서만 한 번 조회하고, 저장하면 모두에게 같은 환율이 보여요.</div>' : ''));
+  if(!r) return h;
+  const c = ui.fxCny, k = ui.fxKrw;
+  h += '<div class="fx-card">'
+    + '<div class="fx-row"><span class="fx-cur">¥<i>위안</i></span><input class="fx-in" id="fxCny" inputmode="decimal" value="'+(c===''||c==null?'':fmtN(c,2))+'" placeholder="0"></div>'
+    + '<div class="fx-mid"><span>×'+fmtN(r,2)+'</span></div>'
+    + '<div class="fx-row"><span class="fx-cur">₩<i>원</i></span><input class="fx-in" id="fxKrw" inputmode="numeric" value="'+(k===''||k==null?'':fmtN(k,0))+'" placeholder="0"></div>'
+    + '<div class="fx-chips">'+[10,50,100,500,1000,5000].map(v=>'<button class="chip" data-act="fx-q" data-id="'+v+'">¥'+fmtN(v)+'</button>').join('')
+    + '<button class="chip" data-act="fx-clear">지우기</button></div>'
+    + '</div>';
+  h += '<div class="lv-sec"><div class="lv-sec-h">자주 보는 금액</div><div class="fx-table">'
+    + [[1,'위안'],[10,'위안'],[100,'위안'],[1000,'위안']].map(([v])=>'<div><span>¥'+fmtN(v)+'</span><b>'+fmtN(v*r)+'원</b></div>').join('')
+    + [10000,50000,100000,1000000].map(v=>'<div><span>'+fmtN(v)+'원</span><b>¥'+fmtN(v/r,1)+'</b></div>').join('')
+    + '</div></div>'
+    + '<div class="fm-hint" style="text-align:center;margin-top:10px;">실제 환전·송금은 은행 수수료 때문에 1~2% 정도 차이 날 수 있어요.</div>'
+    + '<div class="fx-links"><a class="pl-btn" href="https://www.boc.cn/sourcedb/whpj/" target="_blank" rel="noopener">중국은행 환율표</a>'
+    + '<a class="pl-btn" href="https://m.search.naver.com/search.naver?query='+encodeURIComponent('위안 환율')+'" target="_blank" rel="noopener">네이버 환율</a></div>';
+  return h;
+}
+async function fxFetch(){
+  flashToast('환율을 불러오는 중…');
+  const tries = [
+    ['https://open.er-api.com/v6/latest/CNY', j=>j && j.rates && j.rates.KRW],
+    ['https://api.frankfurter.app/latest?from=CNY&to=KRW', j=>j && j.rates && j.rates.KRW]
+  ];
+  for(const [u, get] of tries){
+    try { const r = await fetchT(u, {}, 8000); if(!r.ok) continue; const v = get(await r.json());
+      if(v>50 && v<500){ const el=document.getElementById('fxRateIn'); if(el) el.value = Math.round(v*100)/100; flashToast('불러왔어요. 확인 후 저장을 누르세요'); return; } } catch(e){}
+  }
+  flashToast('불러오지 못했어요. 은행 환율을 보고 직접 입력해 주세요');
+}
+function fxCalc(from){
+  const r = fxRate(); if(!r) return;
+  const ce = document.getElementById('fxCny'), ke = document.getElementById('fxKrw');
+  if(from==='cny'){ const v=numOf(ce.value); ui.fxCny = isNaN(v)?'':v; ui.fxKrw = isNaN(v)?'':Math.round(v*r); if(ke) ke.value = isNaN(v)?'':fmtN(ui.fxKrw); }
+  else { const v=numOf(ke.value); ui.fxKrw = isNaN(v)?'':v; ui.fxCny = isNaN(v)?'':Math.round(v/r*100)/100; if(ce) ce.value = isNaN(v)?'':fmtN(ui.fxCny,2); }
 }
 
 /* ===================== 보안 조회 접근 (팀장 PIN) ===================== */
@@ -3538,11 +3823,13 @@ app.addEventListener('click', e=>{
     case 'post-pin': { const x=(state.posts||[]).find(y=>y.id===id); if(x) mutate('pinPost',{id, on:!x.pin}); break; }
     case 'post-read': readPost(id); break;
     case 'post-share': sharePost(id); break;
+    case 'me-name': ui.keep={askName:store.get('cl_guest')||''}; ui.nameAsk={rename:true}; render(); break;
     case 'name-save': {
       keepForm();
-      const nm=String(kv('askName','')).trim();
+      const nm=String(kv('askName','')).trim().slice(0,20);
       if(!nm){ flashToast('이름을 입력해 주세요'); return; }
       store.set('cl_guest', nm);
+      if(ui.nameAsk && ui.nameAsk.rename){ ui.nameAsk=null; ui.keep={}; mutate('renameVoter',{key:devId(), name:nm}); flashToast('이름을 바꿨어요. 이미 한 투표에도 반영됩니다'); render(); break; }
       const pid=ui.nameAsk && ui.nameAsk.postId, vid=ui.nameAsk && ui.nameAsk.pollId;
       ui.nameAsk=null; ui.keep={};
       if(pid) readPost(pid); else if(vid) castVote(vid); else render();
@@ -3633,6 +3920,14 @@ app.addEventListener('click', e=>{
     case 'po-close': { const x=(state.polls||[]).find(y=>y.id===id); if(x) mutate('closePoll',{id, on:!x.closed}); break; }
     case 'po-del': { const x=(state.polls||[]).find(y=>y.id===id); if(x && confirm('"'+x.title+'" 투표를 삭제할까요?')) mutate('removePoll',{id}); break; }
     /* 중국어 회화 */
+    case 'fx-fetch': fxFetch(); break;
+    case 'fx-save': { const v=numOf((document.getElementById('fxRateIn')||{}).value); if(!(v>50 && v<500)){ flashToast('1위안당 원화 금액을 넣어주세요 (예: 190.5)'); break; } mutate('setFx',{rate:Math.round(v*100)/100, at:nowISO()}); flashToast('환율을 저장했습니다'); break; }
+    case 'fx-q': { ui.fxCny=+id; ui.fxKrw=Math.round(+id*fxRate()); render(); break; }
+    case 'fx-clear': ui.fxCny=''; ui.fxKrw=''; render(); break;
+    case 'sj-save': saveSaju(); break;
+    case 'sj-edit': ui.sjEdit=true; render(); break;
+    case 'sj-cancel': ui.sjEdit=false; render(); break;
+    case 'sj-del': if(confirm('이 폰에 저장된 생년월일을 지울까요?')){ store.del('cl_saju'); ui.sjEdit=false; render(); } break;
     case 'tk-cat': ui.talkCat=id; render(); break;
     case 'tk-show': { ui.talkShow=id; const old=document.querySelector('.tk-full'); if(old) old.remove(); app.insertAdjacentHTML('beforeend', talkShowHTML()); break; }
     case 'tk-close': if(e.target===el || el.tagName==='BUTTON'){ ui.talkShow=null; const o=document.querySelector('.tk-full'); if(o) o.remove(); } break;
@@ -3703,6 +3998,7 @@ app.addEventListener('change', e=>{
 
 app.addEventListener('input', e=>{
   const t=e.target;
+  if(t && (t.id==='fxCny' || t.id==='fxKrw')){ fxCalc(t.id==='fxCny'?'cny':'krw'); return; }
   if(t && t.id==='stQ'){
     ui.stQ = t.value; const pos = t.selectionStart;
     clearTimeout(t._tq); t._tq = setTimeout(()=>{ render(); const n=document.getElementById('stQ'); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} } }, 200);
