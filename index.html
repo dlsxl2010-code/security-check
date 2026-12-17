@@ -738,7 +738,7 @@ button,a,.tk,.tk-t{touch-action:manipulation;-webkit-tap-highlight-color:transpa
 <div class="wrap"><div id="app"><div class="loading">불러오는 중…</div></div></div>
 <script>
 /* ===== 팀 공유 체크리스트 · 날짜별 · 본인 확인 ===== */
-const APP_VER = '2026.12.17';
+const APP_VER = '2026.12.18';
 const APP_NAME = 'X2-M SecuLife';
 const API = 'https://api.jsonbin.io/v3/b';
 const COMMON_ITEM = '핸드폰 SMDM 보안 및 스티커 부착 확인';
@@ -970,6 +970,9 @@ function migrate(s){
   if(!Array.isArray(s.staff)) s.staff=[];
   if(!Array.isArray(s.contacts)) s.contacts = DEFAULT_CONTACTS.map((c,i)=>Object.assign({id:'dc'+(i+1)}, c));
   if(!Array.isArray(s.polls)) s.polls=[];
+  s.polls.forEach(x=>{ if(x.anon || !x.votes) return; x.names=x.names||{};
+    Object.keys(x.votes).forEach(k=>{ const nm=x.names[k]; if(k.indexOf('n:')===0 || !nm) return;
+      const nk='n:'+String(nm).trim(); if(!x.votes[nk]){ x.votes[nk]=x.votes[k]; x.names[nk]=nm; } delete x.votes[k]; delete x.names[k]; }); });
   if(!Array.isArray(s.phrases)) s.phrases=[];
   s.leaves.forEach(l=>{ if(l.sub && !l.subName){ const o=(s.people||[]).find(x=>x.id===l.sub); if(o) l.subName=o.name; } });
   if(!Array.isArray(s.reqs)) s.reqs=[];
@@ -1238,10 +1241,21 @@ function applyAction(s, action, p){
       const x=(s.polls||[]).find(y=>y.id===p.id); if(!x || !p.key) break;
       x.votes = x.votes||{}; x.names = x.names||{};
       const ok = (p.opts||[]).filter(o=>x.opts.some(z=>z.id===o));
-      if(ok.length){ x.votes[p.key] = x.multi ? ok : ok.slice(0,1); if(p.name) x.names[p.key]=String(p.name).slice(0,20); }
+      if(!ok.length) break;
+      /* 같은 사람의 예전 투표(기기 기준 키·같은 이름) 정리 → 한 사람 한 표 */
+      if(p.legacy && p.legacy!==p.key){ delete x.votes[p.legacy]; delete x.names[p.legacy]; }
+      if(p.name) Object.keys(x.votes).forEach(k=>{ if(k!==p.key && x.names[k]===p.name){ delete x.votes[k]; delete x.names[k]; } });
+      x.votes[p.key] = x.multi ? ok : ok.slice(0,1);
+      if(p.name && !x.anon) x.names[p.key]=String(p.name).slice(0,20);
       break;
     }
-    case 'renameVoter': (s.polls||[]).forEach(x=>{ if(x.votes && x.votes[p.key] && !x.anon){ x.names=x.names||{}; x.names[p.key]=String(p.name||'').slice(0,20); } }); break;
+    case 'renameVoter': (s.polls||[]).forEach(x=>{
+      if(!x.votes) return; x.names=x.names||{};
+      const to = nameKey(p.name, x.anon), cands = [nameKey(p.from, x.anon), p.key].filter(Boolean);
+      const from = cands.find(k=>x.votes[k]); if(!from || !to) return;
+      const v = x.votes[from]; delete x.votes[from]; delete x.names[from];
+      x.votes[to] = v; if(!x.anon) x.names[to] = String(p.name||'').slice(0,20);
+    }); break;
     case 'closePoll': { const x=(s.polls||[]).find(y=>y.id===p.id); if(x) x.closed=!!p.on; break; }
     case 'removePoll': s.polls=(s.polls||[]).filter(x=>x.id!==p.id); break;
     case 'addPhrase': {
@@ -2137,7 +2151,7 @@ function savePost(){
 
 function nameAskHTML(){
   return '<div class="modal-bg" data-act="name-bg"><div class="modal">'
-    + '<h4>'+(ui.nameAsk && ui.nameAsk.rename ? '이 폰의 이름' : '이름을 알려주세요')+'</h4><p>'+(ui.nameAsk && ui.nameAsk.rename ? '투표·확인 기록에 이 이름이 쓰여요. 본인 이름으로 바꿔주세요. ' : '')+(ui.nameAsk && ui.nameAsk.pollId ? '이 투표는 이름이 공개돼요. ' : '누가 확인했는지 기록됩니다. ')+'한 번 입력하면 이 기기에 기억돼요.</p>'
+    + '<h4>'+(ui.nameAsk && ui.nameAsk.rename ? '이 폰의 이름' : '이름을 알려주세요')+'</h4><p>'+(ui.nameAsk && ui.nameAsk.rename ? '투표·확인 기록에 이 이름이 쓰여요. 본인 이름으로 바꿔주세요. ' : '')+(ui.nameAsk && ui.nameAsk.pollId ? (ui.nameAsk.anon ? '익명 투표라 이름은 공개되지 않고, 한 사람이 두 번 투표하지 않도록 확인하는 데만 써요. ' : '이 투표는 이름이 공개돼요. ') : '누가 확인했는지 기록됩니다. ')+'한 번 입력하면 이 기기에 기억돼요.</p>'
     + '<input class="manage-input" id="askName" data-keep style="width:100%;" value="'+esc(kv('askName',''))+'" placeholder="예: 홍길동">'
     + '<div class="modal-actions"><button class="btn ghost" data-act="name-cancel">취소</button>'
     + '<button class="btn" data-act="name-save">확인</button></div></div></div>';
@@ -2817,7 +2831,9 @@ function saveContact(){
 
 /* ===================== 투표 · 설문 ===================== */
 const pollClosed = x => !!x.closed || (x.until && x.until < todayKey());
-const myVote = x => ((x.votes||{})[devId()]) || null;
+const nameKey = (nm, anon) => { nm = String(nm||'').trim(); if(!nm) return ''; return anon ? 'h:'+hashN('v|'+nm) : 'n:'+nm; };
+const voterKey = x => nameKey(viewerName(), x.anon);
+const myVote = x => { const v=x.votes||{}, k=voterKey(x); return (k && v[k]) || v[devId()] || null; };
 function canEditPoll(x){ return ui.admin || localSet('cl_mypoll').indexOf(x.id)>=0; }
 const openPollsToDo = () => (state.polls||[]).filter(x=>!pollClosed(x) && !myVote(x)).length;
 
@@ -2914,9 +2930,9 @@ function castVote(id){
   const x = (state.polls||[]).find(y=>y.id===id); if(!x || pollClosed(x)) return;
   const pick = (ui.pollPick[id] || myVote(x) || []).filter(o=>x.opts.some(z=>z.id===o));
   if(!pick.length){ flashToast('선택지를 골라주세요'); return; }
-  if(!x.anon && !viewerName()){ ui.pollPick[id] = pick; ui.nameAsk = {pollId:id}; render(); return; }   // 이름 없는 기기는 먼저 이름을 물어봄
+  if(!viewerName()){ ui.pollPick[id] = pick; ui.nameAsk = {pollId:id, anon:!!x.anon}; render(); return; }   // 이름 없는 기기는 먼저 이름을 물어봄
   delete ui.pollPick[id]; delete ui.pollEdit[id];
-  mutate('vote', {id, key:devId(), name:x.anon?'':(viewerName()||''), opts:x.multi?pick:pick.slice(0,1)});
+  mutate('vote', {id, key:voterKey(x), legacy:devId(), name:x.anon?'':viewerName(), opts:x.multi?pick:pick.slice(0,1)});
   flashToast('투표했습니다');
 }
 
@@ -4642,8 +4658,9 @@ app.addEventListener('click', e=>{
       keepForm();
       const nm=String(kv('askName','')).trim().slice(0,20);
       if(!nm){ flashToast('이름을 입력해 주세요'); return; }
+      const oldNm = viewerName();
       store.set('cl_guest', nm);
-      if(ui.nameAsk && ui.nameAsk.rename){ ui.nameAsk=null; ui.keep={}; mutate('renameVoter',{key:devId(), name:nm}); flashToast('이름을 바꿨어요. 이미 한 투표에도 반영됩니다'); render(); break; }
+      if(ui.nameAsk && ui.nameAsk.rename){ ui.nameAsk=null; ui.keep={}; if(oldNm!==nm) mutate('renameVoter',{key:devId(), from:oldNm, name:nm}); flashToast('이름을 바꿨어요. 이미 한 투표에도 반영됩니다'); render(); break; }
       const pid=ui.nameAsk && ui.nameAsk.postId, vid=ui.nameAsk && ui.nameAsk.pollId;
       ui.nameAsk=null; ui.keep={};
       if(pid) readPost(pid); else if(vid) castVote(vid); else render();
