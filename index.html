@@ -573,6 +573,13 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-fa
 .br-svg.pop .br-man{transform:translateY(-80px) rotate(-25deg);}
 .br-svg.pop{animation:shk .12s 4;overflow:visible;}
 .c-fx{--c:#0E7C86;--cs:#E8F5F6;--cl:#B5DDE1;}
+/* ── 투표 명단(관리자) ── */
+.po-adm{margin:4px 15px 10px;border:1px dashed #C9D3DD;border-radius:10px;padding:8px 10px;background:var(--paper);}
+.po-adm-h{font-size:12.5px;font-weight:800;margin-bottom:6px;}
+.po-adm-h span{font-size:11px;font-weight:500;color:var(--muted);margin-left:4px;}
+.po-adm-r{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line);}
+.po-adm-r b{flex:none;}
+.po-adm-r span{flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* ── 내 이름 ── */
 .me-bar{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:8px 12px;margin-bottom:10px;}
 .me-bar b{color:var(--ink);}
@@ -1256,6 +1263,7 @@ function applyAction(s, action, p){
       const v = x.votes[from]; delete x.votes[from]; delete x.names[from];
       x.votes[to] = v; if(!x.anon) x.names[to] = String(p.name||'').slice(0,20);
     }); break;
+    case 'removeVote': { const x=(s.polls||[]).find(y=>y.id===p.id); if(x && x.votes){ delete x.votes[p.key]; if(x.names) delete x.names[p.key]; } break; }
     case 'closePoll': { const x=(s.polls||[]).find(y=>y.id===p.id); if(x) x.closed=!!p.on; break; }
     case 'removePoll': s.polls=(s.polls||[]).filter(x=>x.id!==p.id); break;
     case 'addPhrase': {
@@ -1360,7 +1368,7 @@ const INSTANT = {toggle:1, moveItem:1, renameItem:1, removeItem:1, removePerson:
                  setAbsence:1, setSub:1, clearAbsence:1, setEmail:1,
                  addLeave:1, removeLeave:1, addPost:1, editPost:1, removePost:1, pinPost:1, readPost:1,
                  addPlace:1, removePlace:1, likePlace:1,
-                 renameVoter:1, setFx:1, setStaffPhone:1, setContact:1, removeContact:1, addPoll:1, vote:1, closePoll:1, removePoll:1, addPhrase:1, removePhrase:1, setSubName:1, setLeaderPin:1, bumpLeadRev:1, renameStaff:1, addSlot:1, removeSlot:1, setSlotShort:1, renameSlot2:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, setMenuInfo:1, };
+                 removeVote:1, renameVoter:1, setFx:1, setStaffPhone:1, setContact:1, removeContact:1, addPoll:1, vote:1, closePoll:1, removePoll:1, addPhrase:1, removePhrase:1, setSubName:1, setLeaderPin:1, bumpLeadRev:1, renameStaff:1, addSlot:1, removeSlot:1, setSlotShort:1, renameSlot2:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, setMenuInfo:1, };
 
 /* 화면을 다시 그려야만 결과가 보이는 동작들 (순서 이동·삭제 등) */
 const NEEDS_RENDER = {moveItem:1, removeItem:1, removePerson:1,
@@ -1368,7 +1376,7 @@ const NEEDS_RENDER = {moveItem:1, removeItem:1, removePerson:1,
                       clearDay:1, clearSlot:1,
                       addLeave:1, removeLeave:1, addPost:1, editPost:1, removePost:1, pinPost:1, readPost:1,
                  addPlace:1, removePlace:1, likePlace:1,
-                 addSlot:1, removeSlot:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, renameVoter:1, setFx:1, setContact:1, removeContact:1, addPoll:1, vote:1, closePoll:1, removePoll:1, addPhrase:1, removePhrase:1};
+                 addSlot:1, removeSlot:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, removeVote:1, renameVoter:1, setFx:1, setContact:1, removeContact:1, addPoll:1, vote:1, closePoll:1, removePoll:1, addPhrase:1, removePhrase:1};
 
 function mutate(action, payload, quick){
   const p = payload||{};
@@ -2879,6 +2887,17 @@ function pollHTML(x){
   if(showRes && !x.anon && !editing) h += '<button class="btn ghost" data-act="po-who" data-id="'+esc(x.id)+'">'+(ui.pollWho[x.id]?'명단 숨기기':'누가 골랐나')+'</button>';
   h += '</div>';
   if(!showRes && !closed) h += '<div class="fm-hint" style="padding:0 15px 10px;margin:0;">투표하면 결과를 볼 수 있어요.</div>';
+  if(ui.admin && voters){
+    const keys = Object.keys(votes), optT = id => (x.opts.find(o=>o.id===id)||{}).t || '?';
+    let anonN = 0, nolabel = 0;
+    h += '<div class="po-adm"><div class="po-adm-h">투표 명단 <span>관리자만 보여요 · 중복이나 잘못된 표를 지울 수 있어요</span></div>'
+      + keys.map(k=>{
+          const nm = (x.names||{})[k];
+          const label = x.anon ? '익명 '+(++anonN) : (nm ? nm : '이름 없음 '+(++nolabel));
+          return '<div class="po-adm-r"><b>'+esc(label)+'</b><span>'+esc((votes[k]||[]).map(optT).join(', '))+'</span>'
+            + '<button class="pl-btn" data-act="po-rmv" data-id="'+esc(x.id)+'" data-k="'+esc(k)+'" data-l="'+esc(label)+'">삭제</button></div>';
+        }).join('') + '</div>';
+  }
   if(canEditPoll(x)){
     h += '<div class="post-act" style="padding-top:0;">'
       + '<button class="btn ghost" data-act="po-close" data-id="'+esc(x.id)+'">'+(x.closed?'다시 열기':'마감하기')+'</button>'
@@ -4748,6 +4767,7 @@ app.addEventListener('click', e=>{
     case 'po-change': { const x=(state.polls||[]).find(y=>y.id===id); if(x){ ui.pollEdit[id]=true; ui.pollPick[id]=(myVote(x)||[]).slice(); render(); } break; }
     case 'po-cancel': delete ui.pollEdit[id]; delete ui.pollPick[id]; render(); break;
     case 'po-who': ui.pollWho[id]=!ui.pollWho[id]; render(); break;
+    case 'po-rmv': { const k=el.getAttribute('data-k'), l=el.getAttribute('data-l'); if(confirm('"'+l+'"의 표를 삭제할까요?')){ mutate('removeVote',{id, key:k}); flashToast('삭제했습니다'); } break; }
     case 'po-close': { const x=(state.polls||[]).find(y=>y.id===id); if(x) mutate('closePoll',{id, on:!x.closed}); break; }
     case 'po-del': { const x=(state.polls||[]).find(y=>y.id===id); if(x && confirm('"'+x.title+'" 투표를 삭제할까요?')) mutate('removePoll',{id}); break; }
     /* 중국어 회화 */
