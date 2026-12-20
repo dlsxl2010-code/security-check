@@ -3919,6 +3919,22 @@ function mbBuild(){
   warps.push({x: cx + (Math.random()<0.5?-1:1)*(40+rint(30)), y: 2232, r:12, toY:1580});   // 결승 앞 블랙홀 (범퍼 구간으로 되돌아감)
   bars.push({x:cx, y:2292, len:190, a:Math.PI/2, w:2.1, mill:1});
   seg(cx-13,2400,cx-13,2490); seg(cx+13,2400,cx+13,2490);
+  /* 빈 곳마다 원형 장애물 채우기 (구슬이 끼지 않게 간격 유지) */
+  const funnels = [[1410,1510,6,cx-30],[1975,2060,6,cx-55],[2200,2400,6,cx-13]];
+  const inside = (x,y,m) => { for(const [y0,y1,a,b2] of funnels){ if(y>=y0 && y<=y1){ const xl=a+(b2-a)*(y-y0)/(y1-y0); return x>=xl+m && x<=W-xl-m; } } return x>=6+m && x<=W-6-m; };
+  for(let row=0, y=105; y<2385; row++, y+=30){
+    for(let x=(row%2?38:22); x<W-14; x+=32){
+      if(Math.random()<0.4) continue;
+      const big = Math.random()<0.3, r = big ? 8+rint(3) : 5;
+      const px = x+(Math.random()-0.5)*10, py = y+(Math.random()-0.5)*8;
+      if(!inside(px,py,r+22)) continue;
+      if(segs.some(g=>mbDistSeg(px,py,g) < r+26)) continue;
+      if(bars.some(b=>Math.hypot(b.x-px,b.y-py) < b.len/2+r+22)) continue;
+      if(warps.some(w=>Math.hypot(w.x-px,w.y-py) < w.r+r+24)) continue;
+      if(pegs.some(q=>Math.hypot(q[0]-px,q[1]-py)-q[2]-r < 22)) continue;
+      pegs.push([px, py, r, big?0.6:0.5]);
+    }
+  }
   return {segs, pegs, bars, warps, finishY:2480};
 }
 function mbDistSeg(px,py,s){ const [x1,y1,x2,y2]=s, dx=x2-x1, dy=y2-y1, l2=dx*dx+dy*dy;
@@ -3954,7 +3970,7 @@ function mbStep(dt){
     if(C.warps && M.t > (b.warpT||0) && (b.warped||0) < 2) C.warps.forEach((w,wi)=>{ if(!(b.wset && b.wset[wi]) && Math.hypot(b.x-w.x,b.y-w.y) < w.r+R*0.5){
       (b.wset=b.wset||{})[wi]=1;
       b.x = 60+Math.random()*240; b.y = w.toY||1000; b.vx=(Math.random()-0.5)*200; b.vy=0; b.warpT = M.t+1.5; b.warped=(b.warped||0)+1; M.flash={nm:b.nm, t:M.t}; buzz([30,30,30]); } });
-    C.pegs.forEach(p=>{ const dx=b.x-p[0], dy=b.y-p[1], d=Math.hypot(dx,dy), m=R+p[2];
+    C.pegs.forEach(p=>{ if(Math.abs(b.y-p[1])>30) return; const dx=b.x-p[0], dy=b.y-p[1], d=Math.hypot(dx,dy), m=R+p[2];
       if(d<m && d>0){ const nx=dx/d, ny=dy/d; b.x=p[0]+nx*m; b.y=p[1]+ny*m; const vn=b.vx*nx+b.vy*ny;
         if(vn<0){ const e=1+(p[3]||0.5); b.vx-=e*vn*nx; b.vy-=e*vn*ny; b.vx+=(Math.random()-0.5)*(p[2]>8?70:24); } } });
     C.bars.forEach(br=>{ const hx=Math.cos(br.a)*br.len/2, hy=Math.sin(br.a)*br.len/2;
@@ -3977,7 +3993,10 @@ function mbDraw(){
   ctx.fillStyle='#E9F7F0'; ctx.fillRect(cx-13, 2400, 26, 90);
   ctx.strokeStyle='#5B6B7C'; ctx.lineWidth=5; ctx.lineCap='round';
   C.segs.forEach(g=>{ if(!vis(g[1]) && !vis(g[3]) && !(g[1]<cam && g[3]>cam)) return; ctx.beginPath(); ctx.moveTo(g[0],g[1]); ctx.lineTo(g[2],g[3]); ctx.stroke(); });
-  C.pegs.forEach(p=>{ if(!vis(p[1])) return; ctx.fillStyle=p[2]>8?'#7A45B0':'#8A97A6'; ctx.beginPath(); ctx.arc(p[0],p[1],p[2],0,Math.PI*2); ctx.fill(); });
+  C.pegs.forEach(p=>{ if(!vis(p[1])) return;
+    if(p[2]>11){ ctx.fillStyle='#7A45B0'; ctx.beginPath(); ctx.arc(p[0],p[1],p[2],0,Math.PI*2); ctx.fill(); }
+    else if(p[2]>6){ ctx.fillStyle='#5E6E80'; ctx.beginPath(); ctx.arc(p[0],p[1],p[2],0,Math.PI*2); ctx.fill(); ctx.fillStyle='#AEB9C5'; ctx.beginPath(); ctx.arc(p[0]-p[2]*0.3,p[1]-p[2]*0.3,p[2]*0.35,0,Math.PI*2); ctx.fill(); }
+    else { ctx.fillStyle='#8A97A6'; ctx.beginPath(); ctx.arc(p[0],p[1],p[2],0,Math.PI*2); ctx.fill(); } });
   C.bars.forEach(b=>{ if(!vis(b.y)) return; const hx=Math.cos(b.a)*b.len/2, hy=Math.sin(b.a)*b.len/2;
     ctx.strokeStyle=b.mill?'#0E7C86':'#E4572E'; ctx.lineWidth=b.mill?9:7; ctx.beginPath(); ctx.moveTo(b.x-hx,b.y-hy); ctx.lineTo(b.x+hx,b.y+hy); ctx.stroke();
     ctx.fillStyle='#1C2733'; ctx.beginPath(); ctx.arc(b.x,b.y,5,0,Math.PI*2); ctx.fill(); });
