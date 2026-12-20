@@ -3876,7 +3876,7 @@ function mbBuild(){
   const okPeg=(x,y,r)=>!bars.some(b=>Math.hypot(b.x-x,b.y-y)<b.len/2+r+12) && !segs.some(g=>mbDistSeg(x,y,g)<r+30);
   const field=(y0,y1,big)=>{ for(let row=0, y=y0; y<=y1; row++, y+=34) for(let x=(row%2?53:34); x<=W-34; x+=38){
       if(Math.random()<0.22) continue; const isBig = big && Math.random()<0.12, r = isBig?13:5;
-      const px=x+(Math.random()-0.5)*8; if(okPeg(px,y,r)) pegs.push([px,y,r,isBig?0.75:0.5]); } };
+      const px=x+(Math.random()-0.5)*8; if(okPeg(px,y,r) && !pegs.some(q=>{ const d=Math.hypot(q[0]-px,q[1]-y)-q[2]-r; return d<22; })) pegs.push([px,y,r,isBig?0.75:0.5]); } };
   seg(6,0,6,1980); seg(W-6,0,W-6,1980);                                       // 양쪽 벽
   /* 구간 1: 핀 + 비스듬한 판 */
   const L = Math.random()<0.5;
@@ -3900,6 +3900,8 @@ function mbBuild(){
   for(let y=1040; y<=1360; y+=45) [36, W-36].forEach(x=>{ if(okPeg(x,y,5)) pegs.push([x,y,5,0.5]); });
   /* 구간 4: 중간 병목 */
   seg(6,1410,cx-30,1510); seg(W-6,1410,cx+30,1510);
+  const mill = (y, len, w) => { bars.push({x:cx, y, len, a:0, w, mill:1}); bars.push({x:cx, y, len, a:Math.PI/2, w, mill:1}); };
+  mill(1474, 140, -2.2);                                          // 병목 풍차
   /* 구간 5: 범퍼가 섞인 핀 + 블랙홀(닿으면 회전 막대 숲 위로 되돌아감) */
   const warps = [];
   warps.push({x: 70 + rint(220), y: 1640 + rint(220), r:14, toY:1000});
@@ -3907,6 +3909,7 @@ function mbBuild(){
   for(let i=pegs.length-1;i>=0;i--) if(warps.some(w=>Math.hypot(w.x-pegs[i][0], w.y-pegs[i][1])<w.r+pegs[i][2]+14)) pegs.splice(i,1);
   /* 구간 6: 깔때기 */
   seg(6,1975,cx-55,2060); seg(W-6,1975,cx+55,2060);
+  mill(2040, 150, 2.2);                                           // 깔때기 풍차
   /* 구간 7: 풍차 */
   seg(6,2075,6,2200); seg(W-6,2075,W-6,2200);
   [[45,2125],[W-45,2125],[115,2150],[W-115,2150],[60,2185],[W-60,2185]].forEach(([x,y])=>pegs.push([x,y,6,0.6]));
@@ -4006,7 +4009,9 @@ const mbUnstick = el => b => {
   b.hy = b.hy==null ? b.y : b.hy + (b.y-b.hy)*Math.min(1, el*1.5);
   const slow = Math.hypot(b.vx,b.vy)<25, park = Math.hypot(b.x-b.hx, b.y-b.hy)<9;
   if(slow || park){ b.slow+=el; if(b.slow>(slow?0.7:1.6)){ b.kick=(b.kick||0)+1; const k=Math.min(4,b.kick);
-      b.vx += (Math.random()<0.5?-1:1)*(160+90*k); b.vy -= 140+60*k; b.slow=0; } }
+      if(b.kick>5){ b.x = Math.max(24, Math.min(MB.W-24, b.x + (Math.random()<0.5?-1:1)*(20+Math.random()*25))); b.y += 12; b.vx=0; b.vy=60; b.kick=0; }
+      else { b.vx += (Math.random()<0.5?-1:1)*(160+90*k); b.vy -= 140+60*k; }
+      b.slow=0; } }
   else { b.slow=0; if(Math.hypot(b.vx,b.vy)>200) b.kick=0; }
 };
 function mbTick(M, el){
