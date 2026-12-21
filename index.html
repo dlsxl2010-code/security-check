@@ -878,13 +878,20 @@ button.hm-card,[data-act="home-go"].hm-card{cursor:pointer;}
 .cl-time{height:6px;background:#EEF0F3;border-radius:99px;overflow:hidden;margin-bottom:4px;}
 .cl-time i{display:block;height:100%;width:0;background:#D9452B;}
 .db-d{background:#2F6DB5!important;}
+
+.ks .manage-input{width:100%;}
+.ks-lab{display:block;font-size:13.5px;font-weight:800;margin:12px 0 5px;}
+.ks-lab span{font-weight:500;font-size:11.5px;color:var(--muted);margin-left:4px;}
+.ks-note{font-size:12.5px;color:var(--muted);line-height:1.6;}
+.ks-err{color:#C0392B;font-size:13px;margin-top:10px;font-weight:600;}
+.ks-ok{background:#E6F6EC;border:1px solid #A7DDB9;border-radius:12px;padding:12px;font-size:13.5px;line-height:1.6;margin-top:12px;}
 </style>
 </head>
 <body>
 <div class="wrap"><div id="app"><div class="loading">불러오는 중…</div></div></div>
 <script>
 /* ===== 팀 공유 체크리스트 · 날짜별 · 본인 확인 ===== */
-const APP_VER = '2026.12.22f';
+const APP_VER = '2026.12.22g';
 const APP_NAME = 'X2-M SecuLife';
 const API = 'https://api.jsonbin.io/v3/b';
 const COMMON_ITEM = '핸드폰 SMDM 보안 및 스티커 부착 확인';
@@ -963,6 +970,7 @@ function parseKV(str){
 }
 function parseHash(){
   const raw = location.hash||'';
+  if(/(^|[#&])keyswap(=|&|$)/.test(raw)){ window._keyswap = true; }
   if(/(^|[#&])setup(=|&|$)/.test(raw)){ CFG.binId=null; CFG.key=null; return; }
   const h = parseKV(raw);
   const b = h.b, k = h.k;
@@ -972,6 +980,89 @@ function parseHash(){
     if(s && s.binId && s.key){ CFG.binId=s.binId; CFG.key=s.key; }
   } catch(e){}
 }
+/* ===================== Master Key 교체 (공유 주소는 그대로) ===================== */
+/* 예전 키로 잠근 새 키. 예전 키를 가진 폰(공유 주소·저장된 설정)만 풀 수 있음 */
+const KEY_ROT = [/*KEY_ROT*/];
+const kr64e = b => btoa(String.fromCharCode.apply(null, new Uint8Array(b)));
+const kr64d = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+async function krAes(pass, salt){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:200000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function krSeal(oldK, newK){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:'AES-GCM', iv}, await krAes(oldK, salt), new TextEncoder().encode(newK));
+  return {s:kr64e(salt), i:kr64e(iv), c:kr64e(ct)};
+}
+async function krOpen(oldK, e){
+  try { const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:kr64d(e.i)}, await krAes(oldK, kr64d(e.s)), kr64d(e.c));
+    return new TextDecoder().decode(pt); } catch(x){ return null; }
+}
+async function krFp(k){ const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kr|'+k)); return kr64e(h).slice(0,16); }
+let krDone = false;
+async function keyRotate(){                         // 앱 시작 때 한 번: 예전 키면 새 키로 바꿔 끼움
+  if(krDone) return false; krDone = true;
+  if(!KEY_ROT.length || !CFG.key || !(window.crypto && crypto.subtle)) return false;
+  let map = {}; try { map = JSON.parse(store.get('cl_rotmap')||'{}')||{}; } catch(e){}
+  let changed = false;
+  for(let n=0;n<6;n++){                               // 여러 번 바꿨어도 차례로 따라감
+    const fp = await krFp(CFG.key);
+    if(map[fp]===false) break;
+    let nk = map[fp] || null;
+    if(!nk){ for(const e of KEY_ROT){ nk = await krOpen(CFG.key, e); if(nk) break; } }
+    if(!nk || nk===CFG.key){ map[fp] = false; break; }
+    map[fp] = nk; CFG.key = nk; changed = true;
+  }
+  store.set('cl_rotmap', JSON.stringify(map));
+  if(changed){
+    saveCfg();
+    if(parseKV(location.hash).k) history.replaceState(null, '', location.pathname+location.search+'#b='+encodeURIComponent(CFG.binId)+'&k='+encodeURIComponent(CFG.key));
+  }
+  return changed;
+}
+/* ---- 관리자 도구: 키 교체 파일 만들기 ---- */
+function keyswapHTML(){
+  const k = ui.ks||{};
+  return '<div class="setup ks">'
+    + '<h1 class="title" style="font-size:18px;margin-bottom:6px;">🔑 Master Key 교체 도우미</h1>'
+    + '<div class="ks-note">JSONBin에서 Master Key를 새로 만들었을 때, <b>직원들 공유 주소를 바꾸지 않고</b> 새 키로 넘어가게 해요. 키는 이 화면 안에서만 쓰이고 어디에도 보내지 않아요.</div>'
+    + '<label class="ks-lab">① 예전 공유 주소 <span>위챗에 보냈던 …#b=…&k=… 주소 전체</span></label>'
+    + '<input class="manage-input" id="ksOld" placeholder="https://…/security-check/#b=…&k=…" autocomplete="off">'
+    + '<label class="ks-lab">② 새 Master Key <span>JSONBin → API Keys에 있는 새 키</span></label>'
+    + '<input class="manage-input" id="ksNew" placeholder="$2a$10$…" autocomplete="off">'
+    + '<button class="btn" data-act="ks-make" style="width:100%;margin-top:12px;"'+(k.busy?' disabled':'')+'>'+(k.busy?'확인하는 중…':'새 index.html 만들기')+'</button>'
+    + (k.err?'<div class="ks-err">'+esc(k.err)+'</div>':'')
+    + (k.ok?'<div class="ks-ok">✅ <b>index.html</b>이 다운로드됐어요.<br>이 파일을 GitHub 저장소에 올리면 끝이에요. 직원들은 원래 주소 그대로 열면 자동으로 새 키로 연결돼요.'
+        + (k.url?'<br><a href="'+esc(k.url)+'" download="index.html">다운로드가 안 됐다면 여기를 누르세요</a>':'')+'</div>':'')
+    + '<div class="ks-note" style="margin-top:14px;">순서: ① 이 화면에서 index.html 받기 → ② GitHub에 올리기 → ③ 직원들 폰은 다음에 열 때 자동 전환.<br>'
+    + '⚠️ 예전 주소를 가진 사람은 새 키도 쓰게 돼요. 주소가 <b>외부로 새서</b> 키를 바꾸는 거라면 이 방법 대신 새 주소를 돌려야 해요.</div>'
+    + '<button class="btn ghost" data-act="ks-close" style="width:100%;margin-top:12px;">닫기</button></div>';
+}
+async function keyswapMake(){
+  const oldUrl = (document.getElementById('ksOld')||{}).value||'', newK = ((document.getElementById('ksNew')||{}).value||'').trim();
+  const h = parseKV((oldUrl.split('#')[1]||'')), oldK = h.k, bin = h.b;
+  ui.ks = {busy:true}; render();
+  const fail = m => { ui.ks = {err:m}; render(); };
+  try {
+    if(!oldK || !bin) return fail('예전 공유 주소에서 키를 찾지 못했어요. #b=…&k=… 가 붙은 주소 전체를 넣어주세요.');
+    if(!/^\$2[aby]\$/.test(newK)) return fail('새 Master Key 형식이 아니에요 ($2a$10$… 로 시작해요).');
+    if(newK===oldK) return fail('예전 키와 새 키가 같아요.');
+    const r = await fetchT(API+'/'+bin+'/latest', {headers:{'X-Master-Key':newK,'X-Bin-Meta':'false'}}, 20000);
+    if(r.status===401 || r.status===403) return fail('새 키로 저장소가 열리지 않아요. 새 Master Key를 다시 확인해 주세요.');
+    if(!r.ok) return fail('저장소 확인 실패 ('+r.status+')');
+    const d = await r.json(); if(!d || !d.items) return fail('이 주소의 저장소가 체크리스트 저장소가 아니에요.');
+    const src = await (await fetch(location.pathname+'?ks='+Date.now(), {cache:'no-store'})).text();
+    if(src.indexOf('/*KEY_ROT*/')<0) return fail('현재 올라가 있는 index.html이 이 기능을 지원하지 않아요. 최신 index.html을 먼저 올려주세요.');
+    const e = await krSeal(oldK, newK);
+    if(await krOpen(oldK, e)!==newK) return fail('암호화 확인 실패');
+    const out = src.replace('/*KEY_ROT*/', '/*KEY_ROT*/'+JSON.stringify(e)+',');
+    const url = URL.createObjectURL(new Blob([out], {type:'text/html'}));
+    const a = document.createElement('a'); a.href = url; a.download = 'index.html'; document.body.appendChild(a); a.click(); a.remove();
+    CFG.binId = bin; CFG.key = newK; saveCfg();                     // 이 기기는 바로 새 키로
+    ui.ks = {ok:true, url}; render();
+  } catch(x){ fail('오류: '+(x && x.message || x)); }
+}
+
 const isWebHosted = () => /^https?:$/.test(location.protocol);
 function siteBase(){
   const s=(state && state.siteUrl || '').trim();
@@ -1625,6 +1716,7 @@ function scheduleRetry(){ if(retryTimer) return; retryTimer = setTimeout(()=>{ r
 const errText = e => (e && e.name==='AbortError') ? '응답 시간 초과' : (e && /Failed to fetch|NetworkError|Load failed/i.test(e.message||'')) ? '네트워크 끊김' : ((e&&e.message)||'오류');
 async function loadState(){
   if(!isConfigured() || pendingCount()>0) return;
+  if(!krDone){ try { await keyRotate(); } catch(e){} }
   const first = !ui.ready || !!ui.stale;
   const tries = first ? 3 : 1;
   let lastErr = null;
@@ -4393,7 +4485,8 @@ function renderSetup(){
         + (b.who?'<span>'+esc(b.who)+'</span>':'<span>인원 없음</span>')
         + '</button>').join('')+'</div>') : '')
     + (ui.joinErr?'<div style="color:#C0392B;font-size:13px;margin-top:10px;">'+esc(ui.joinErr)+'</div>':'')
-    + '</div>';
+    + '</div>'
+    + '<button class="pl-btn" data-act="ks-open" style="display:block;margin:14px auto 0;">🔑 Master Key를 새로 바꿨나요? (관리자용)</button>';
 }
 
 function render(){
@@ -4408,11 +4501,13 @@ function render(){
       + '</div>';
     return;
   }
+  if(ui.keyswap || window._keyswap){ app.innerHTML = keyswapHTML(); return; }
   if(!isConfigured()){ app.innerHTML = renderSetup(); return; }
   if(!ui.ready){
     app.innerHTML = '<div class="loading">'+esc(ui.loadMsg||'불러오는 중…')+'</div>'
       + (ui.loadErr ? '<div class="warn" style="margin-top:12px;">'+esc(ui.loadErr)
-        + '<br><button class="btn" data-act="refresh" style="margin-top:10px;">지금 다시 시도</button></div>' : '');
+        + '<br><button class="btn" data-act="refresh" style="margin-top:10px;">지금 다시 시도</button>'
+        + '<br><button class="pl-btn" data-act="ks-open" style="margin-top:10px;">🔑 Master Key를 새로 바꿨나요? (관리자용)</button></div>' : '');
     return;
   }
 
@@ -4857,6 +4952,9 @@ app.addEventListener('click', e=>{
     case 'join-store': joinStore('url'); break;
     case 'join-id': joinStore('id'); break;
     case 'list-bins': listBins(); break;
+    case 'ks-open': ui.keyswap=true; ui.ks={}; render(); window.scrollTo(0,0); break;
+    case 'ks-make': keyswapMake(); break;
+    case 'ks-close': ui.keyswap=false; window._keyswap=false; ui.ks={}; if(/keyswap/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search); parseHash(); isConfigured()?loadState():render(); break;
     case 'pick-bin': pickBin(id); break;
     case 'copy-share': copyShare(); break;
     case 'use-current':
