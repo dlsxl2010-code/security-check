@@ -982,7 +982,7 @@ function parseHash(){
 }
 /* ===================== Master Key 교체 (공유 주소는 그대로) ===================== */
 /* 예전 키로 잠근 새 키. 예전 키를 가진 폰(공유 주소·저장된 설정)만 풀 수 있음 */
-const KEY_ROT = [/*KEY_ROT*/];
+const KEY_ROT = [/*KEY_ROT*/{"s":"oJwrriaF2a+c7H7qejL/VA==","i":"5ZWgXBfGa2XNxera","c":"vq7SbPLWSjEOz9oJMfJ5gGwkh5/53aOmnRwM5VikTBE4DUWsGoETQdRs4eADt/FmAqx6nzrHs8hGNq4J0mMI70XTzZic1Tm6YpVNSA=="},];
 const kr64e = b => btoa(String.fromCharCode.apply(null, new Uint8Array(b)));
 const kr64d = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
 async function krAes(pass, salt){
