@@ -885,13 +885,64 @@ button.hm-card,[data-act="home-go"].hm-card{cursor:pointer;}
 .ks-note{font-size:12.5px;color:var(--muted);line-height:1.6;}
 .ks-err{color:#C0392B;font-size:13px;margin-top:10px;font-weight:600;}
 .ks-ok{background:#E6F6EC;border:1px solid #A7DDB9;border-radius:12px;padding:12px;font-size:13.5px;line-height:1.6;margin-top:12px;}
+
+.sc-ins{display:flex;gap:5px;flex:0 1 230px;min-width:0;justify-content:flex-end;}
+.sc-ins .sc-in{flex:1 1 140px;}
+.sc-bd{flex:0 0 62px;min-width:0;padding:7px 6px;font-size:13px;text-align:center;}
+.hm-bd.on{background:linear-gradient(135deg,#FFF4E5 0%,#FFE9F0 100%);border-color:#F6C9A8;}
+.hm-bd-today{display:flex;align-items:center;gap:12px;}
+.hm-bd-ico{font-size:38px;line-height:1;}
+.hm-bd-names{font-size:18px;font-weight:800;margin-top:2px;line-height:1.4;}
+.hm-bd-names i,.hm-bd-row i{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);margin:0 8px 0 3px;}
+.hm-bd-msg{font-size:12.5px;color:#B5542B;font-weight:700;margin-top:2px;}
+.hm-bd-sep{border-top:1px dashed #F0C8B0;margin:10px 0 6px;}
+.hm-bd-row{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:3px 0;}
+.hm-bd-row span{font-weight:800;color:var(--muted);min-width:38px;font-size:12.5px;}
+.hm-bd-row b{font-weight:700;}
+.hm-bd-row em{margin-left:auto;font-style:normal;font-size:11.5px;font-weight:800;color:#B5542B;background:#FFF1E6;border-radius:99px;padding:2px 8px;}
+
+/* ---- 생일 ---- */
+.bd-hero{position:relative;overflow:hidden;border-radius:18px;margin-bottom:10px;padding:18px 16px 16px;text-align:center;color:#fff;
+  background:linear-gradient(135deg,#FF5C8A 0%,#FF8A3D 45%,#B46CFF 100%);box-shadow:0 10px 24px rgba(255,92,138,.35);}
+.bd-hero::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 0%,rgba(255,255,255,.35),transparent 45%),radial-gradient(circle at 90% 100%,rgba(255,255,255,.22),transparent 40%);pointer-events:none;}
+.bd-cf{position:absolute;inset:0;pointer-events:none;}
+.bd-cf i{position:absolute;top:-12px;width:7px;height:11px;border-radius:2px;opacity:.95;animation:bdFall linear infinite;}
+@keyframes bdFall{0%{transform:translateY(-10px) rotate(0)}100%{transform:translateY(340px) rotate(540deg)}}
+.bd-bal{position:absolute;inset:0;pointer-events:none;}
+.bd-bal span{position:absolute;bottom:-40px;font-size:30px;animation:bdUp 7s ease-in infinite;filter:drop-shadow(0 3px 4px rgba(0,0,0,.15));}
+.bd-bal span:nth-child(1){left:6%;animation-delay:0s;}
+.bd-bal span:nth-child(2){left:82%;animation-delay:2.3s;font-size:26px;}
+.bd-bal span:nth-child(3){left:45%;animation-delay:4.6s;font-size:22px;}
+@keyframes bdUp{0%{transform:translateY(0) rotate(-6deg);opacity:0}10%{opacity:1}50%{transform:translateY(-170px) rotate(6deg)}100%{transform:translateY(-360px) rotate(-6deg);opacity:0}}
+.bd-top{position:relative;z-index:1;font-size:12.5px;font-weight:900;letter-spacing:.18em;opacity:.95;}
+.bd-p{position:relative;z-index:1;margin-top:10px;}
+.bd-p+.bd-p{border-top:1px dashed rgba(255,255,255,.5);padding-top:12px;}
+.bd-name{font-size:34px;font-weight:900;letter-spacing:-.03em;line-height:1.15;text-shadow:0 3px 0 rgba(0,0,0,.12);animation:bdPop 1.8s ease-in-out infinite;}
+.bd-name small{font-size:17px;font-weight:800;margin-left:2px;}
+@keyframes bdPop{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.bd-team{display:inline-block;font-size:11.5px;font-weight:800;background:rgba(255,255,255,.25);border-radius:99px;padding:2px 9px;margin-top:4px;}
+.bd-say{font-size:14px;font-weight:700;margin-top:8px;}
+.bd-btn{font:inherit;margin-top:12px;border:none;border-radius:99px;padding:11px 22px;font-size:16px;font-weight:900;color:#E0336A;background:#fff;cursor:pointer;
+  box-shadow:0 5px 0 rgba(0,0,0,.15);animation:bdWig 2.4s ease-in-out infinite;}
+.bd-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.15);}
+.bd-btn.done{animation:none;color:#7A4BCF;font-size:13.5px;padding:9px 16px;}
+@keyframes bdWig{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-4deg)}90%{transform:rotate(4deg)}95%{transform:rotate(-2deg)}}
+.bd-cnt{font-size:12.5px;margin-top:10px;opacity:.95;}
+.bd-cnt b{font-size:15px;}
+.bd-who{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px;}
+.bd-who span{font-size:11.5px;font-weight:700;background:rgba(255,255,255,.22);border-radius:99px;padding:2px 8px;}
+.bd-burst{position:fixed;inset:0;pointer-events:none;z-index:9999;}
+.bd-burst i{position:fixed;width:8px;height:12px;border-radius:2px;animation:bdBurst 1.6s cubic-bezier(.15,.7,.3,1) forwards;}
+.bd-burst b{position:fixed;font-size:30px;margin:-15px 0 0 -15px;animation:bdBurst 1.7s cubic-bezier(.15,.7,.3,1) forwards;}
+@keyframes bdBurst{0%{transform:translate(0,0) rotate(0) scale(.6);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 260px)) rotate(var(--r,0deg)) scale(1);opacity:0}}
+@media (prefers-reduced-motion: reduce){.bd-cf,.bd-bal{display:none}.bd-name,.bd-btn{animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap"><div id="app"><div class="loading">불러오는 중…</div></div></div>
 <script>
 /* ===== 팀 공유 체크리스트 · 날짜별 · 본인 확인 ===== */
-const APP_VER = '2026.12.22g';
+const APP_VER = '2026.12.22h';
 const APP_NAME = 'X2-M SecuLife';
 const API = 'https://api.jsonbin.io/v3/b';
 const COMMON_ITEM = '핸드폰 SMDM 보안 및 스티커 부착 확인';
@@ -1459,6 +1510,14 @@ function applyAction(s, action, p){
     }
     case 'renameStaff': { const x=(s.staff||[]).find(y=>y.id===p.id); const n=String(p.name||'').trim(); if(x&&n) x.name=n.slice(0,20); break; }
     case 'setStaffPhone': { const x=(s.staff||[]).find(y=>y.id===p.id); if(x) x.phone=String(p.phone||'').trim().slice(0,25); break; }
+    case 'cheerBday': {
+      const nm = String(p.name||'').trim().slice(0,20); if(!p.key || !nm) break;
+      s.cheers = s.cheers||{}; const a = s.cheers[p.key] = s.cheers[p.key]||[];
+      if(a.indexOf(nm)<0 && a.length<200) a.push(nm);
+      const cut = shiftKey(todayKey(), -14); Object.keys(s.cheers).forEach(k=>{ if(k.slice(0,10) < cut) delete s.cheers[k]; });
+      break;
+    }
+    case 'setStaffBday': { const x=(s.staff||[]).find(y=>y.id===p.id); if(x){ if(p.bday) x.bday=p.bday; else delete x.bday; } break; }
     case 'removeStaff': s.staff=(s.staff||[]).filter(x=>x.id!==p.id); break;
     case 'addTeam': { const t=String(p.team||'').trim().slice(0,20); s.teams=s.teams||TEAMS.slice(); if(t && s.teams.indexOf(t)<0) s.teams.push(t); break; }
     case 'removeTeam': {
@@ -1640,7 +1699,7 @@ const INSTANT = {setStatsBin:1, setRoomBin:1, toggle:1, moveItem:1, renameItem:1
                  setAbsence:1, setSub:1, clearAbsence:1, setEmail:1,
                  addLeave:1, removeLeave:1, addPost:1, editPost:1, removePost:1, pinPost:1, readPost:1,
                  addPlace:1, removePlace:1, likePlace:1,
-                 removeVote:1, renameVoter:1, setFx:1, setStaffPhone:1, setContact:1, removeContact:1, archiveMonth:1, addPoll:1, vote:1, closePoll:1, removePoll:1, addPhrase:1, removePhrase:1, setSubName:1, setLeaderPin:1, bumpLeadRev:1, renameStaff:1, addSlot:1, removeSlot:1, setSlotShort:1, renameSlot2:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, setMenuInfo:1, };
+                 removeVote:1, renameVoter:1, setFx:1, setStaffPhone:1, setStaffBday:1, cheerBday:1, setContact:1, removeContact:1, archiveMonth:1, addPoll:1, vote:1, closePoll:1, removePoll:1, addPhrase:1, removePhrase:1, setSubName:1, setLeaderPin:1, bumpLeadRev:1, renameStaff:1, addSlot:1, removeSlot:1, setSlotShort:1, renameSlot2:1, addStaff:1, editStaff:1, removeStaff:1, addTeam:1, removeTeam:1, setLeaveOpen:1, addReq:1, removeReq:1, setReqStatus:1, addReqCm:1, removeReqCm:1, setMenuWeek:1, setMenuInfo:1, };
 
 /* 화면을 다시 그려야만 결과가 보이는 동작들 (순서 이동·삭제 등) */
 const NEEDS_RENDER = {moveItem:1, removeItem:1, removePerson:1,
@@ -3104,19 +3163,21 @@ function staffContactsHTML(){
   const q = (ui.stQ||'').trim().toLowerCase();
   const withPhone = all.filter(x=>x.phone).length;
   let h = '<div class="lv-sec"><div class="lv-sec-h">직원 연락처 <b class="tabnum">'+all.length+'명</b>'
-    + (ui.admin?' · 번호 등록 '+withPhone+'명':'')+'</div>'
+    + (ui.admin?' · 번호 등록 '+withPhone+'명 · 생일 등록 '+all.filter(x=>x.bday).length+'명':'')+'</div>'
+    + (ui.admin?'<div class="fm-hint" style="margin:-2px 0 8px;">생일은 <b>월-일</b>만 넣어요 (예: 1225 → 12-25). 태어난 해는 받지 않아요. 홈 화면 \'오늘\'에 생일자가 떠요.</div>':'')
     + '<input class="manage-input" id="stQ" value="'+esc(ui.stQ||'')+'" placeholder="이름이나 팀으로 검색" style="width:100%;margin-bottom:8px;">';
   const teams = teamsList().concat(Array.from(new Set(all.map(x=>x.team))).filter(t=>teamsList().indexOf(t)<0));
   let shown = 0;
   teams.forEach(t=>{
     let rows = all.filter(x=>x.team===t);
-    if(q) rows = rows.filter(x=>(x.name+' '+(x.team||'')+' '+(x.phone||'')).toLowerCase().indexOf(q)>=0);
+    if(q) rows = rows.filter(x=>(x.name+' '+(x.team||'')+' '+(x.phone||'')+' '+(x.bday||'')).toLowerCase().indexOf(q)>=0);
     if(!rows.length) return;
     rows.sort((a,b)=>a.name.localeCompare(b.name,'ko')); shown += rows.length;
     h += '<div class="sc-team">'+esc(t||'팀 없음')+'</div><div class="sc-list">'
       + rows.map(x=>'<div class="sc"><b>'+esc(x.name)+'</b>'
         + (ui.admin
-            ? '<input class="manage-input sc-in" type="tel" data-act="st-phone" data-id="'+esc(x.id)+'" value="'+esc(x.phone||'')+'" placeholder="전화번호">'
+            ? '<span class="sc-ins"><input class="manage-input sc-bd" inputmode="numeric" maxlength="5" data-act="st-bday" data-id="'+esc(x.id)+'" value="'+esc(x.bday||'')+'" placeholder="생일" aria-label="생일 (월-일)">'
+              + '<input class="manage-input sc-in" type="tel" data-act="st-phone" data-id="'+esc(x.id)+'" value="'+esc(x.phone||'')+'" placeholder="전화번호"></span>'
             : (x.phone ? '<a class="sc-call" href="'+esc(telOf(x.phone))+'">'+esc(x.phone)+'</a>' : '<span class="sc-none">번호 없음</span>'))
         + '</div>').join('') + '</div>';
   });
@@ -5021,6 +5082,7 @@ app.addEventListener('click', e=>{
     case 'home-range': ui.homeRange=id; render(); break;
     case 'home-copy': homeCopy(); break;
     case 'home-wx': wxLoad(true); break;
+    case 'bd-cheer': cheerBday(id, el); break;
     case 'home-go': if(id==='leave'){ ui.tab='leave'; } else { ui.tab='life'; ui.lifeSub=id; store.set('cl_life', id); }
       store.set('cl_tab', ui.tab); trackFeat(); render(); window.scrollTo(0,0); break;
     /* 휴가 */
@@ -5062,9 +5124,9 @@ app.addEventListener('click', e=>{
       const oldNm = viewerName();
       store.set('cl_guest', nm);
       if(ui.nameAsk && ui.nameAsk.rename){ ui.nameAsk=null; ui.keep={}; if(oldNm!==nm) mutate('renameVoter',{key:devId(), from:oldNm, name:nm}); flashToast('이름을 바꿨어요. 이미 한 투표에도 반영됩니다'); render(); break; }
-      const pid=ui.nameAsk && ui.nameAsk.postId, vid=ui.nameAsk && ui.nameAsk.pollId;
+      const pid=ui.nameAsk && ui.nameAsk.postId, vid=ui.nameAsk && ui.nameAsk.pollId, cid=ui.nameAsk && ui.nameAsk.cheerId;
       ui.nameAsk=null; ui.keep={};
-      if(pid) readPost(pid); else if(vid) castVote(vid); else render();
+      if(pid) readPost(pid); else if(vid) castVote(vid); else if(cid){ render(); cheerBday(cid, document.querySelector('.bd-btn')); } else render();
       break;
     }
     case 'name-cancel': ui.nameAsk=null; ui.keep={}; render(); break;
@@ -5220,6 +5282,11 @@ app.addEventListener('change', e=>{
   else if(act==='slot-label') mutate('renameSlot2',{slot:el.getAttribute('data-id'), label:el.value});
   else if(act==='slot-short') mutate('setSlotShort',{slot:el.getAttribute('data-id'), short:el.value});
   else if(act==='st-phone') mutate('setStaffPhone',{id:el.getAttribute('data-id'), phone:el.value});
+  else if(act==='st-bday'){
+    const v = el.value.trim(), b = normBday(v);
+    if(v && !b){ flashToast('생일은 월-일로 넣어주세요 (예: 12-25)'); el.value = ((state.staff||[]).find(x=>x.id===el.getAttribute('data-id'))||{}).bday||''; return; }
+    el.value = b; mutate('setStaffBday',{id:el.getAttribute('data-id'), bday:b});
+  }
   else if(act==='rs-name') mutate('renameStaff',{id:el.getAttribute('data-id'), name:el.value});
   else if(act==='rs-move'){ keepForm(); mutate('editStaff',{id:el.getAttribute('data-id'), team:el.value}); }
   else if(act==='lv-open') mutate('setLeaveOpen',{on:el.checked});
@@ -6132,8 +6199,97 @@ const topOf = (o, n) => Object.keys(o||{}).map(k=>[k, o[k]]).filter(x=>x[1]>0).s
 const gameName = id => { const g = GAMES.find(x=>x.id===id); return g ? g.icon+' '+g.name : id; };
 function teamSize(){ const s = (state.staff||[]).length; return s || (state.people||[]).length; }
 
+
+/* ---- 생일 (월-일만) ---- */
+function normBday(v){
+  const d = String(v||'').replace(/\s/g,''); if(!d) return '';
+  let m = d.match(/^(\d{1,2})[-./월](\d{1,2})일?$/) || d.match(/^(\d{2})(\d{2})$/) || d.match(/^(\d)(\d{2})$/);
+  if(!m) return null;
+  const mo = +m[1], da = +m[2], max = [31,29,31,30,31,30,31,31,30,31,30,31][mo-1];
+  if(!max || da<1 || da>max) return null;
+  return String(mo).padStart(2,'0')+'-'+String(da).padStart(2,'0');
+}
+function bdayList(days){                            // 오늘부터 days일 안의 생일, 가까운 순
+  const t = keyToDate(todayKey()), y = t.getFullYear(), out = [];
+  (state.staff||[]).forEach(x=>{
+    if(!x.bday) return; const [mo, da] = x.bday.split('-').map(Number);
+    let d = null;
+    for(const yy of [y, y+1]){
+      const leap = (yy%4===0 && yy%100!==0) || yy%400===0;
+      const dd = new Date(yy, mo-1, (mo===2 && da===29 && !leap) ? 28 : da);
+      const diff = Math.round((dd - t)/86400000);
+      if(diff>=0){ d = diff; break; }
+    }
+    if(d!=null && d<=days) out.push({name:x.name, team:x.team, bday:x.bday, d});
+  });
+  return out.sort((a,b)=>a.d-b.d || a.name.localeCompare(b.name,'ko'));
+}
+function bdayCardHTML(){
+  const L = bdayList(30); if(!L.length) return '';
+  const today = L.filter(x=>x.d===0), next = L.filter(x=>x.d>0).slice(0,4), me = viewerName(), tk = todayKey();
+  const md = b => +b.split('-')[0]+'/'+(+b.split('-')[1]);
+  let h = '';
+  if(today.length){
+    const COL = ['#FF5C8A','#FFC93C','#4ED6B8','#6C8CFF','#FF8A3D','#B46CFF'];
+    let cf = ''; for(let i=0;i<22;i++) cf += '<i style="left:'+((i*37+11)%100)+'%;background:'+COL[i%COL.length]+';animation-delay:'+((i*0.37)%3).toFixed(2)+'s;animation-duration:'+(2.6+(i%5)*0.35).toFixed(2)+'s;'+(i%3?'':'border-radius:50%;')+'"></i>';
+    h += '<div class="bd-hero"><div class="bd-cf" aria-hidden="true">'+cf+'</div>'
+      + '<div class="bd-bal" aria-hidden="true"><span>🎈</span><span>🎈</span><span>🎈</span></div>'
+      + '<div class="bd-top">🎂 HAPPY BIRTHDAY 🎂</div>';
+    today.forEach(x=>{
+      const st = (state.staff||[]).find(y=>y.name===x.name && y.bday===x.bday) || {};
+      const key = tk+'|'+(st.id||x.name), cheers = ((state.cheers||{})[key])||[], mine = !!me && cheers.indexOf(me)>=0, isMe = me && me===x.name;
+      h += '<div class="bd-p">'
+        + '<div class="bd-name">'+esc(x.name)+'<small>님</small></div>'
+        + (x.team?'<div class="bd-team">'+esc(x.team)+'</div>':'')
+        + '<div class="bd-say">'+(isMe?'오늘의 주인공! 모두가 축하하고 있어요 🥳':'생일을 진심으로 축하합니다!')+'</div>'
+        + (isMe ? '' : '<button class="bd-btn'+(mine?' done':'')+'" data-act="bd-cheer" data-id="'+esc(key)+'">'+(mine?'💌 축하 보냈어요 (한 번 더 빵빠레!)':'🎉 축하하기')+'</button>')
+        + '<div class="bd-cnt">'+(cheers.length
+            ? '<b class="tabnum">'+cheers.length+'명</b>이 축하했어요<div class="bd-who">'+cheers.slice(-12).map(n=>'<span>'+esc(n)+'</span>').join('')+(cheers.length>12?'<span>외 '+(cheers.length-12)+'명</span>':'')+'</div>'
+            : '첫 번째로 축하해 주세요!')+'</div>'
+        + '</div>';
+    });
+    h += '</div>';
+  }
+  if(next.length) h += '<div class="hm-card hm-bd"><div class="hm-lab">🎂 다가오는 생일</div>'
+    + next.map(x=>'<div class="hm-bd-row"><span class="tabnum">'+md(x.bday)+'</span><b>'+esc(x.name)+'</b>'+(x.team?'<i>'+esc(x.team)+'</i>':'')
+      + '<em class="tabnum">'+(x.d===1?'내일':'D-'+x.d)+'</em></div>').join('')+'</div>';
+  return h;
+}
+/* 빵빠레: 화면에 색종이 터뜨리기 */
+function confettiBurst(el){
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = el ? el.getBoundingClientRect() : {left:innerWidth/2, top:innerHeight/3, width:0, height:0};
+  const x0 = r.left + r.width/2, y0 = r.top + r.height/2, COL = ['#FF5C8A','#FFC93C','#4ED6B8','#6C8CFF','#FF8A3D','#B46CFF'];
+  const box = document.createElement('div'); box.className = 'bd-burst'; document.body.appendChild(box);
+  for(let i=0;i<60;i++){
+    const p = document.createElement('i'), a = Math.random()*Math.PI*2, v = 90 + Math.random()*200;
+    p.style.left = x0+'px'; p.style.top = y0+'px'; p.style.background = COL[i%COL.length];
+    p.style.setProperty('--dx', (Math.cos(a)*v).toFixed(0)+'px'); p.style.setProperty('--dy', (Math.sin(a)*v - 120).toFixed(0)+'px');
+    p.style.setProperty('--r', (Math.random()*720-360).toFixed(0)+'deg'); p.style.animationDelay = (Math.random()*0.08).toFixed(2)+'s';
+    if(i%4===0) p.style.borderRadius = '50%';
+    box.appendChild(p);
+  }
+  ['🎉','🎂','🎈','🥳'].forEach((em,i)=>{ const s = document.createElement('b'); s.textContent = em; s.style.left = x0+'px'; s.style.top = y0+'px';
+    s.style.setProperty('--dx', ((i-1.5)*70)+'px'); s.style.setProperty('--dy', (-150-Math.random()*60).toFixed(0)+'px'); box.appendChild(s); });
+  setTimeout(()=>box.remove(), 1900);
+}
+function cheerBday(key, el){
+  const nm = viewerName();
+  if(!nm){ ui.nameAsk = {cheerId:key}; render(); return; }
+  confettiBurst(el); buzz([40,30,80]);
+  const had = (((state.cheers||{})[key])||[]).indexOf(nm)>=0;
+  if(!had){ mutate('cheerBday', {key, name:nm}); flashToast('🎉 축하를 보냈어요!'); setTimeout(()=>{ if(ui.tab==='home' && !modalOpen()) render(); }, 350); }
+}
+function bdaySelfParty(){                           // 생일 당사자가 오늘 처음 열면 자동 빵빠레
+  const me = viewerName(); if(!me) return;
+  if(!bdayList(0).some(x=>x.name===me)) return;
+  if(store.get('cl_bdparty')===todayKey()) return;
+  store.set('cl_bdparty', todayKey());
+  setTimeout(()=>{ const el = document.querySelector('.bd-hero'); confettiBurst(el); setTimeout(()=>confettiBurst(el), 700); }, 500);
+}
+
 function homeViewHTML(){
-  statMaybeLoad(); wxLoad(false);
+  statMaybeLoad(); wxLoad(false); bdaySelfParty();
   const today = todayKey(), dt = keyToDate(today), W = '일월화수목금토';
   const range = ui.homeRange || 'today';
   let h = '<div class="hm-head"><div><div class="hm-date">'+(dt.getMonth()+1)+'월 '+dt.getDate()+'일 ('+W[dt.getDay()]+')</div>'
@@ -6171,7 +6327,7 @@ function homeViewHTML(){
     + '<div class="hm-big tabnum">'+uniqPeople(lv).length+'<span>명</span></div>'
     + '<div class="hm-names">'+(lv.length ? namesOf(lv).join(', ') : '없음')+'</div>'
     + (lvT.length ? '<div class="hm-note">내일 '+namesOf(lvT).join(', ')+'</div>' : '')+'</div>'
-    + '</div>';
+    + '</div>' + bdayCardHTML();
 
   /* 오늘 / 누적 */
   const S = stSum(range);
@@ -6210,6 +6366,7 @@ function homeSummaryText(){
   if(wx && wx.cur){ const t = wxText(wx.cur.weather_code), g = pmGrade(wx.pm25), d = wx.daily||{};
     L.push('🌡 서안 '+t.txt+' '+Math.round(wx.cur.temperature_2m)+'° (최저 '+Math.round(d.temperature_2m_min[0])+'° / 최고 '+Math.round(d.temperature_2m_max[0])+'°)'+(g?' · 미세먼지 '+g.t:'')); }
   const lv = leavesOn(today, true);
+  { const bd = bdayList(0); if(bd.length) L.push('🎂 오늘 생일: '+bd.map(x=>x.name).join(', ')+' 🎉'); }
   L.push('🌴 오늘 휴가: '+(lv.length ? namesOf(lv).join(', ').replace(/<[^>]+>/g,'') : '없음'));
   const V = stView(), td = V && V.days && V.days[today];
   if(td) L.push('👥 오늘 들어온 사람 '+Object.keys(td.v||{}).length+'명');
