@@ -936,13 +936,37 @@ button.hm-card,[data-act="home-go"].hm-card{cursor:pointer;}
 .bd-burst b{position:fixed;font-size:30px;margin:-15px 0 0 -15px;animation:bdBurst 1.7s cubic-bezier(.15,.7,.3,1) forwards;}
 @keyframes bdBurst{0%{transform:translate(0,0) rotate(0) scale(.6);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 260px)) rotate(var(--r,0deg)) scale(1);opacity:0}}
 @media (prefers-reduced-motion: reduce){.bd-cf,.bd-bal{display:none}.bd-name,.bd-btn{animation:none}}
+
+.tk-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:5px;}
+.tk-two.one{grid-template-columns:1fr;}
+.tk-col{min-width:0;}
+.tk-col.mz{border-left:2px dashed #F2B8C6;padding-left:8px;}
+.tk-lab{display:inline-block;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.02em;}
+.tk-col.mz .tk-lab{color:#E0336A;}
+.tk-two .tk-zh{font-size:16px;margin-top:1px;}
+.tk-two .tk-py{font-size:11px;}
+.tk-col.mz .tk-py{color:#D04A78;}
+.tk,.tk-t{padding-right:13px!important;}
+.tk .tk-btns,.tk-t .tk-btns{top:8px;transform:none;}
+.tk .tk-b,.tk-t .tk-b{width:28px;height:28px;font-size:13px;}
+.tk>.tk-ko,.tk-t>.tk-ko{padding-right:66px;}
+.tk-t .tk-lab{color:#9FB0C2;}
+.tk-t .tk-col.mz{border-left-color:#6E4A63;}
+.tk-t .tk-col.mz .tk-lab{color:#FF8FB1;}
+.tk-t .tk-col.mz .tk-py{color:#FF9EC0;}
+.tk-f-sw{display:flex;background:#F0F2F5;border-radius:99px;padding:3px;margin-bottom:26px;}
+.tk-f-sw button{border:none;background:none;font:inherit;font-size:14px;font-weight:800;color:var(--muted);padding:8px 18px;border-radius:99px;cursor:pointer;}
+.tk-f-sw button.on{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.15);}
+.tk-full.mz{background:linear-gradient(160deg,#FFF5F8 0%,#FFFFFF 60%);}
+.tk-full.mz .tk-f-py{color:#D04A78;}
+.tk-f-ko span{font-size:12px;}
 </style>
 </head>
 <body>
 <div class="wrap"><div id="app"><div class="loading">불러오는 중…</div></div></div>
 <script>
 /* ===== 팀 공유 체크리스트 · 날짜별 · 본인 확인 ===== */
-const APP_VER = '2026.12.22h';
+const APP_VER = '2026.12.25';
 const APP_NAME = 'X2-M SecuLife';
 const API = 'https://api.jsonbin.io/v3/b';
 const COMMON_ITEM = '핸드폰 SMDM 보안 및 스티커 부착 확인';
@@ -1131,8 +1155,17 @@ const isConfigured = () => !!(CFG.binId && CFG.key);
 const loadMe = () => { ME = store.get('cl_me') || null; };
 const saveMe = id => { ME=id; store.set('cl_me', id); };
 const subPid = () => (ME && String(ME).indexOf('sub:')===0) ? String(ME).slice(4) : '';
-const meValid = () => !!(ME && ((state.people||[]).some(p=>p.id===ME) || (subPid() && !!subOf(subPid(), todayKey()))));
-const meName = () => { if(subPid()) return subOf(subPid(), todayKey()); const p=(state.people||[]).find(x=>x.id===ME); return p?p.name:''; };
+/* 대리자 본인 이름 (이 폰): 팀장별로 등록된 대리자 중 하나 */
+const subMe = () => store.get('cl_subme')||'';
+function fixedSubs(pid){
+  const p = (state.people||[]).find(x=>x.id===pid); if(!p) return [];
+  let list = String(nameOfSub(p.subName, p.sub)||'').split(/[,，、\/·]+|\s{2,}/).map(x=>x.trim()).filter(Boolean);
+  if(list.length===1 && /^[가-힣]{2,4}(\s+[가-힣]{2,4})+$/.test(list[0])) list = list[0].split(/\s+/);
+  return list;
+}
+const subFixedOk = () => !!(subPid() && subMe() && fixedSubs(subPid()).indexOf(subMe())>=0);
+const meValid = () => !!(ME && ((state.people||[]).some(p=>p.id===ME) || (subPid() && (subFixedOk() || !!subOf(subPid(), todayKey())))));
+const meName = () => { if(subPid()) return subMe() || subOf(subPid(), todayKey()); const p=(state.people||[]).find(x=>x.id===ME); return p?p.name:''; };
 /* 부재 / 대리 판정 */
 function inRange(d, a, b){
   if(!a && !b) return false;
@@ -1210,7 +1243,7 @@ async function archiveOld(manual){
   finally { archiving = false; }
 }
 
-const canCheck = pid => ui.admin || pid===ME || (ME==='sub:'+pid && !!subOf(pid));
+const canCheck = pid => ui.admin || pid===ME || (ME==='sub:'+pid && (subFixedOk() || !!subOf(pid)));
 function winMin(){ const w=(state&&state.window); return (typeof w==='number'&&w>0)?w:30; }
 function hhmm(m){ m=((m%1440)+1440)%1440; return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+(m%60)).slice(-2); }
 function slotWindow(sid){
@@ -1839,6 +1872,32 @@ function slotDotsHTML(p){
   return '<div class="sdots">'+(state.slots||[]).map(s=>
     '<span class="sdot'+(slotDone(p,s.id)?' on':'')+(s.id===ui.slot?' cur':'')+'">'+esc(s.short||s.label.slice(0,2))+'</span>'
   ).join('')+'</div>';
+}
+
+
+/* 대리자 고르기 목록: 팀장별 고정 대리자 + 오늘 부재 중 지정된 대리자 */
+function subPickList(){
+  const out = [], seen = {};
+  (state.people||[]).forEach(p=>{
+    const names = fixedSubs(p.id).slice(); const t = subOf(p.id, todayKey()); if(t) t.split(/[,，、\/·]+/).map(x=>x.trim()).filter(Boolean).forEach(n=>{ if(names.indexOf(n)<0) names.push(n); });
+    names.forEach(n=>{ const k = p.id+'|'+n; if(!seen[k]){ seen[k]=1; out.push({pid:p.id, name:n, lead:p.name}); } });
+  });
+  return out;
+}
+function pickSub(pid, name){
+  ME = 'sub:'+pid; store.set('cl_me', ME); store.set('cl_subme', name); store.set('cl_guest', name);
+  ui.pickConfirm = null;
+}
+/* 팀장 이름을 골랐을 때: 대리자가 있는 팀장이면 한 번 더 확인 */
+function pickConfirmHTML(){
+  const p = (state.people||[]).find(x=>x.id===ui.pickConfirm); if(!p) return '';
+  const subs = subPickList().filter(x=>x.pid===p.id);
+  return '<div class="modal-bg" data-act="pc-bg"><div class="modal">'
+    + '<h4>'+esc(p.name)+' 팀장님 본인이세요?</h4><p>대리자라면 아래에서 <b>본인 이름</b>을 골라주세요. 그래야 파견 생활의 투표·축하·게임 기록이 본인 이름으로 남아요.</p>'
+    + '<button class="btn" data-act="pc-lead" data-id="'+esc(p.id)+'" style="width:100%;">네, '+esc(p.name)+' 본인이에요</button>'
+    + (subs.length ? '<div class="fm-hint" style="margin:12px 0 6px;">대리자예요</div><div class="pick-grid">'
+        + subs.map(x=>'<button data-act="pick-sub" data-id="'+esc(x.pid)+'" data-n="'+esc(x.name)+'">'+esc(x.name)+'<small class="nm-sub">'+esc(p.name)+' 대리</small></button>').join('')+'</div>' : '')
+    + '<div class="modal-actions"><button class="btn ghost" data-act="pc-cancel" style="width:100%;">취소</button></div></div></div>';
 }
 
 let lastTap = { key:'', at:0 };
@@ -3281,7 +3340,8 @@ function pollsViewHTML(){
     + '<button class="btn" data-act="po-new" style="width:100%;margin-top:12px;">투표 만들기</button>');
   const nm = viewerName();
   h += '<div class="me-bar">'+(nm ? '이 폰의 이름 <b>'+esc(nm)+'</b>' : '이 폰에 저장된 이름이 없어요')
-     + (meValid() && !subPid() ? '<span class="me-note">보안 조회에서 선택한 팀장 이름</span>' : '<button class="pl-btn" data-act="me-name">'+(nm?'변경':'이름 입력')+'</button>')
+     + (meValid() && !subPid() ? '<span class="me-note">보안 조회에서 선택한 팀장 이름</span>'+(fixedSubs(ME).length?'<button class="pl-btn" data-act="me-sub">대리자예요</button>':'')
+        : meValid() && subPid() ? '<span class="me-note">'+esc((personOf(subPid())||{}).name||'')+' 팀장 대리</span>' : '<button class="pl-btn" data-act="me-name">'+(nm?'변경':'이름 입력')+'</button>')
      + '</div>';
   h += all.length ? '<div class="posts">'+all.map(pollHTML).join('')+'</div>'
        : '<div class="vacant">아직 투표가 없어요.<br><b>투표 만들기</b>로 첫 투표를 올려보세요.</div>';
@@ -3368,6 +3428,30 @@ const PHRASES = {
     ['와이파이 비밀번호가 뭐예요?','WiFi密码是多少？','WiFi mì mǎ shì duō shao?'],['수건 더 주세요','请再给我几条毛巾','qǐng zài gěi wǒ jǐ tiáo máo jīn'],
     ['방 카드를 잃어버렸어요','我的房卡丢了','wǒ de fáng kǎ diū le'],['제 택배 왔어요?','我的快递到了吗？','wǒ de kuài dì dào le ma?']
   ],
+  '호텔': [
+    ['체크인하려고요','我要办理入住','wǒ yào bàn lǐ rù zhù'],['예약했어요','我有预订','wǒ yǒu yù dìng'],['이게 예약 번호예요','这是我的预订号','zhè shì wǒ de yù dìng hào'],
+    ['외국인도 묵을 수 있어요?','可以接待外国人吗？','kě yǐ jiē dài wài guó rén ma?'],['오늘 빈방 있어요?','今天还有空房吗？','jīn tiān hái yǒu kòng fáng ma?'],['하룻밤에 얼마예요?','一晚多少钱？','yì wǎn duō shao qián?'],
+    ['큰 침대 방으로 주세요','我要大床房','wǒ yào dà chuáng fáng'],['침대 두 개인 방으로 주세요','我要双床房','wǒ yào shuāng chuáng fáng'],['금연실로 주세요','我要无烟房','wǒ yào wú yān fáng'],
+    ['보증금은 얼마예요?','押金是多少？','yā jīn shì duō shao?'],['조식 포함이에요?','含早餐吗？','hán zǎo cān ma?'],['조식은 몇 시부터예요?','早餐几点开始？','zǎo cān jǐ diǎn kāi shǐ?'],
+    ['조식은 어디서 먹어요?','早餐在哪里吃？','zǎo cān zài nǎ lǐ chī?'],['엘리베이터가 어디예요?','电梯在哪里？','diàn tī zài nǎ lǐ?'],['방을 바꿀 수 있어요?','可以换房间吗？','kě yǐ huàn fáng jiān ma?'],
+    ['방이 너무 시끄러워요','房间太吵了','fáng jiān tài chǎo le'],['칫솔이랑 치약 주세요','请给我牙刷和牙膏','qǐng gěi wǒ yá shuā hé yá gāo'],['방 카드를 방에 두고 나왔어요','我把房卡忘在房间里了','wǒ bǎ fáng kǎ wàng zài fáng jiān lǐ le'],
+    ['내일 아침 7시에 모닝콜 해 주세요','请明天早上七点叫醒我','qǐng míng tiān zǎo shang qī diǎn jiào xǐng wǒ'],['택시 좀 불러 주세요','请帮我叫一辆出租车','qǐng bāng wǒ jiào yí liàng chū zū chē'],['짐 좀 맡아 주세요','可以帮我寄存行李吗？','kě yǐ bāng wǒ jì cún xíng li ma?'],
+    ['짐 찾으러 왔어요','我来取行李','wǒ lái qǔ xíng li'],['하루 더 묵을게요','我想再住一晚','wǒ xiǎng zài zhù yì wǎn'],['체크아웃은 몇 시예요?','几点退房？','jǐ diǎn tuì fáng?'],
+    ['늦게 체크아웃해도 돼요?','可以晚一点退房吗？','kě yǐ wǎn yì diǎn tuì fáng ma?'],['체크아웃할게요','我要退房','wǒ yào tuì fáng'],['보증금 돌려주세요','请退押金','qǐng tuì yā jīn'],
+    ['회사 이름으로 발표(영수증) 끊어 주세요','请开公司抬头的发票','qǐng kāi gōng sī tái tóu de fā piào']
+  ],
+  '여행': [
+    ['표 두 장 주세요','我要两张票','wǒ yào liǎng zhāng piào'],['입장료가 얼마예요?','门票多少钱？','mén piào duō shao qián?'],['매표소가 어디예요?','售票处在哪里？','shòu piào chù zài nǎ lǐ?'],
+    ['할인 있어요?','有优惠吗？','yǒu yōu huì ma?'],['여권으로 예매했어요','我用护照预订的','wǒ yòng hù zhào yù dìng de'],['몇 시에 문 열어요?','几点开门？','jǐ diǎn kāi mén?'],
+    ['몇 시에 문 닫아요?','几点关门？','jǐ diǎn guān mén?'],['입구가 어디예요?','入口在哪里？','rù kǒu zài nǎ lǐ?'],['출구가 어디예요?','出口在哪里？','chū kǒu zài nǎ lǐ?'],
+    ['여기서 줄 서는 거예요?','是在这里排队吗？','shì zài zhè lǐ pái duì ma?'],['여기서 멀어요?','离这里远吗？','lí zhè lǐ yuǎn ma?'],
+    ['걸어서 갈 수 있어요?','走路能到吗？','zǒu lù néng dào ma?'],['지도에서 가리켜 주세요','请在地图上指给我看','qǐng zài dì tú shang zhǐ gěi wǒ kàn'],['사진 좀 찍어 주실 수 있어요?','可以帮我拍张照吗？','kě yǐ bāng wǒ pāi zhāng zhào ma?'],
+    ['여기서 사진 찍어도 돼요?','这里可以拍照吗？','zhè lǐ kě yǐ pāi zhào ma?'],['한국어 안내가 있어요?','有韩语讲解吗？','yǒu hán yǔ jiǎng jiě ma?'],['케이블카는 어디서 타요?','缆车在哪里坐？','lǎn chē zài nǎ lǐ zuò?'],
+    ['짐 보관소가 있어요?','有行李寄存处吗？','yǒu xíng li jì cún chù ma?'],['고속철 표를 사고 싶어요','我想买高铁票','wǒ xiǎng mǎi gāo tiě piào'],['몇 번 개찰구예요?','在几号检票口？','zài jǐ hào jiǎn piào kǒu?'],
+    ['이 기차 베이징 가요?','这趟车去北京吗？','zhè tàng chē qù běi jīng ma?'],['제 자리가 어디예요?','我的座位在哪里？','wǒ de zuò wèi zài nǎ lǐ?'],['여기 제 자리인데요','这是我的座位','zhè shì wǒ de zuò wèi'],
+    ['이 근처에 맛집 있어요?','附近有什么好吃的？','fù jìn yǒu shén me hǎo chī de?'],['가 볼 만한 곳 추천해 주세요','有什么推荐的地方吗？','yǒu shén me tuī jiàn de dì fang ma?'],['일행을 잃어버렸어요','我和朋友走散了','wǒ hé péng you zǒu sàn le'],
+    ['너무 예뻐요!','太漂亮了！','tài piào liang le!']
+  ],
   '현장·업무': [
     ['담당자가 누구예요?','负责人是谁？','fù zé rén shì shéi?'],['회의실이 어디예요?','会议室在哪里？','huì yì shì zài nǎ lǐ?'],
     ['도면을 확인해 주세요','请确认一下图纸','qǐng què rèn yí xià tú zhǐ'],['여기 간섭(충돌)이 있어요','这里有碰撞','zhè lǐ yǒu pèng zhuàng'],
@@ -3405,10 +3489,12 @@ const PHRASES = {
     ['한국 영사관에 연락해 주세요','请联系韩国领事馆','qǐng lián xì hán guó lǐng shì guǎn']
   ]
 };
+/* 존댓말 옆에 함께 보여줄 편한 말투(MZ) 버전: 존댓말 중국어 → [편한 말, 병음] */
+const CASUAL = {"你好": ["哈喽～", "hā lou～"], "谢谢": ["谢啦！", "xiè la!"], "对不起": ["不好意思哈", "bù hǎo yì si ha"], "没关系": ["没事儿～", "méi shìr～"], "请稍等": ["等我一下哈", "děng wǒ yí xià ha"], "我是韩国人": ["我韩国来的", "wǒ hán guó lái de"], "我不太会说中文": ["我中文不太行哈", "wǒ zhōng wén bú tài xíng ha"], "请说慢一点": ["说慢点儿呗", "shuō màn diǎnr bei"], "请写在这里": ["帮我写这儿呗", "bāng wǒ xiě zhèr bei"], "我不太清楚": ["我也不太懂诶", "wǒ yě bú tài dǒng ei"], "请去这个地址": ["师傅，去这儿！", "shī fu, qù zhèr!"], "请在这里停车": ["师傅，这儿停就行", "shī fu, zhèr tíng jiù xíng"], "要多长时间？": ["得多久啊？", "děi duō jiǔ a?"], "请打开后备箱": ["师傅，开下后备箱", "shī fu, kāi xià hòu bèi xiāng"], "请开慢一点": ["师傅，慢点儿开哈", "shī fu, màn diǎnr kāi ha"], "请给我发票": ["能开个票不？", "néng kāi ge piào bu?"], "地铁站在哪里？": ["地铁站在哪儿啊？", "dì tiě zhàn zài nǎr a?"], "请去机场": ["师傅，去机场！", "shī fu, qù jī chǎng!"], "请去西安北站": ["师傅，去北站！", "shī fu, qù běi zhàn!"], "请给我菜单": ["菜单给我瞅瞅", "cài dān gěi wǒ chǒu chou"], "我要这个": ["来个这个！", "lái ge zhè ge!"], "有什么推荐的菜？": ["你们家啥最好吃？", "nǐ men jiā shá zuì hǎo chī?"], "请不要放辣": ["不要辣哈", "bú yào là ha"], "请做微辣的": ["微辣就行", "wēi là jiù xíng"], "不要放香菜": ["香菜不要哈", "xiāng cài bú yào ha"], "请给我一杯水": ["来杯水呗", "lái bēi shuǐ bei"], "请帮我打包": ["打包带走！", "dǎ bāo dài zǒu!"], "买单": ["老板，结账！", "lǎo bǎn, jié zhàng!"], "洗手间在哪里？": ["厕所在哪儿？", "cè suǒ zài nǎr?"], "这个菜里有花生吗？": ["这个有花生不？", "zhè ge yǒu huā shēng bu?"], "我想去医院": ["我得去趟医院", "wǒ děi qù tàng yī yuàn"], "这里疼": ["这儿疼", "zhèr téng"], "我发烧了": ["我好像发烧了", "wǒ hǎo xiàng fā shāo le"], "我头疼": ["头疼死了", "tóu téng sǐ le"], "我肚子疼": ["肚子疼死了", "dù zi téng sǐ le"], "我感冒了": ["感冒了，难受", "gǎn mào le, nán shòu"], "我拉肚子": ["我闹肚子了", "wǒ nào dù zi le"], "我受伤了": ["我伤着了", "wǒ shāng zháo le"], "药店在哪里？": ["附近有药店不？", "fù jìn yǒu yào diàn bu?"], "请给我感冒药": ["来盒感冒药", "lái hé gǎn mào yào"], "这个多少钱？": ["这个咋卖？", "zhè ge zǎ mài?"], "便宜一点吧": ["再便宜点儿呗", "zài pián yi diǎnr bei"], "可以用微信支付吗？": ["能微信不？", "néng wēi xìn bu?"], "可以用支付宝吗？": ["支付宝行不？", "zhī fù bǎo xíng bu?"], "可以付现金吗？": ["收现金不？", "shōu xiàn jīn bu?"], "请给我一个袋子": ["给个袋子呗", "gěi ge dài zi bei"], "有别的尺码吗？": ["有别的码不？", "yǒu bié de mǎ bu?"], "我随便看看": ["我就随便逛逛", "wǒ jiù suí biàn guàng guang"], "我要退货": ["这个能退不？", "zhè ge néng tuì bu?"], "请打扫房间": ["帮我打扫下房间呗", "bāng wǒ dǎ sǎo xià fáng jiān bei"], "没有热水": ["咋没热水啊", "zǎ méi rè shuǐ a"], "空调坏了": ["空调坏了，救命", "kōng tiáo huài le, jiù mìng"], "马桶堵了": ["马桶堵了，咋整", "mǎ tǒng dǔ le, zǎ zhěng"], "停电了": ["咋停电了？", "zǎ tíng diàn le?"], "WiFi密码是多少？": ["WiFi密码多少呀？", "WiFi mì mǎ duō shao ya?"], "请再给我几条毛巾": ["再来几条毛巾呗", "zài lái jǐ tiáo máo jīn bei"], "我的房卡丢了": ["房卡丢了，咋办", "fáng kǎ diū le, zǎ bàn"], "我的快递到了吗？": ["我快递到了没？", "wǒ kuài dì dào le méi?"], "我要办理入住": ["办入住～", "bàn rù zhù～"], "我有预订": ["我订过了", "wǒ dìng guo le"], "这是我的预订号": ["订单号给你", "dìng dān hào gěi nǐ"], "可以接待外国人吗？": ["外国人能住不？", "wài guó rén néng zhù bu?"], "今天还有空房吗？": ["今晚还有房不？", "jīn wǎn hái yǒu fáng bu?"], "一晚多少钱？": ["住一晚多少？", "zhù yì wǎn duō shao?"], "我要大床房": ["要大床房", "yào dà chuáng fáng"], "我要双床房": ["要双床的", "yào shuāng chuáng de"], "我要无烟房": ["要无烟的哈", "yào wú yān de ha"], "押金是多少？": ["押金多少啊？", "yā jīn duō shao a?"], "含早餐吗？": ["带早餐不？", "dài zǎo cān bu?"], "早餐几点开始？": ["早餐几点有？", "zǎo cān jǐ diǎn yǒu?"], "早餐在哪里吃？": ["早餐在哪儿吃？", "zǎo cān zài nǎr chī?"], "电梯在哪里？": ["电梯在哪儿？", "diàn tī zài nǎr?"], "可以换房间吗？": ["能换个房不？", "néng huàn ge fáng bu?"], "房间太吵了": ["房间吵死了", "fáng jiān chǎo sǐ le"], "请给我牙刷和牙膏": ["给我来套牙刷牙膏", "gěi wǒ lái tào yá shuā yá gāo"], "我把房卡忘在房间里了": ["房卡落屋里了", "fáng kǎ là wū li le"], "请明天早上七点叫醒我": ["明早七点叫我起床哈", "míng zǎo qī diǎn jiào wǒ qǐ chuáng ha"], "请帮我叫一辆出租车": ["帮我叫个车呗", "bāng wǒ jiào ge chē bei"], "可以帮我寄存行李吗？": ["行李能放这儿不？", "xíng li néng fàng zhèr bu?"], "我来取行李": ["我来拿行李", "wǒ lái ná xíng li"], "我想再住一晚": ["再续一晚！", "zài xù yì wǎn!"], "几点退房？": ["几点得退房？", "jǐ diǎn děi tuì fáng?"], "可以晚一点退房吗？": ["能晚点儿退不？", "néng wǎn diǎnr tuì bu?"], "我要退房": ["退房～", "tuì fáng～"], "请退押金": ["押金退我哈", "yā jīn tuì wǒ ha"], "请开公司抬头的发票": ["发票开公司的哈", "fā piào kāi gōng sī de ha"], "我要两张票": ["来两张！", "lái liǎng zhāng!"], "门票多少钱？": ["门票多少？", "mén piào duō shao?"], "售票处在哪里？": ["在哪儿买票啊？", "zài nǎr mǎi piào a?"], "有优惠吗？": ["有优惠不？", "yǒu yōu huì bu?"], "我用护照预订的": ["我拿护照订的", "wǒ ná hù zhào dìng de"], "几点开门？": ["几点开啊？", "jǐ diǎn kāi a?"], "几点关门？": ["几点关啊？", "jǐ diǎn guān a?"], "入口在哪里？": ["从哪儿进啊？", "cóng nǎr jìn a?"], "出口在哪里？": ["从哪儿出去？", "cóng nǎr chū qu?"], "是在这里排队吗？": ["是这儿排吗？", "shì zhèr pái ma?"], "离这里远吗？": ["远不远啊？", "yuǎn bu yuǎn a?"], "走路能到吗？": ["走着能到不？", "zǒu zhe néng dào bu?"], "请在地图上指给我看": ["地图上给我指一下呗", "dì tú shang gěi wǒ zhǐ yí xià bei"], "可以帮我拍张照吗？": ["帮我拍一张呗？", "bāng wǒ pāi yì zhāng bei?"], "这里可以拍照吗？": ["这儿能拍不？", "zhèr néng pāi bu?"], "有韩语讲解吗？": ["有韩语的不？", "yǒu hán yǔ de bu?"], "缆车在哪里坐？": ["缆车在哪儿坐？", "lǎn chē zài nǎr zuò?"], "有行李寄存处吗？": ["哪儿能存行李？", "nǎr néng cún xíng li?"], "我想买高铁票": ["买张高铁票", "mǎi zhāng gāo tiě piào"], "在几号检票口？": ["几号口检票？", "jǐ hào kǒu jiǎn piào?"], "这趟车去北京吗？": ["这车到北京不？", "zhè chē dào běi jīng bu?"], "我的座位在哪里？": ["我座儿在哪儿？", "wǒ zuòr zài nǎr?"], "这是我的座位": ["不好意思，这是我座儿", "bù hǎo yì si, zhè shì wǒ zuòr"], "附近有什么好吃的？": ["附近有啥好吃的？", "fù jìn yǒu shá hǎo chī de?"], "有什么推荐的地方吗？": ["有啥必去的地方？", "yǒu shá bì qù de dì fang?"], "我和朋友走散了": ["我跟朋友走丢了", "wǒ gēn péng you zǒu diū le"], "太漂亮了！": ["绝了！太好看了吧！", "jué le! tài hǎo kàn le ba!"], "负责人是谁？": ["谁负责啊？", "shéi fù zé a?"], "会议室在哪里？": ["会议室在哪儿？", "huì yì shì zài nǎr?"], "请确认一下图纸": ["图纸帮忙看下哈", "tú zhǐ bāng máng kàn xià ha"], "这里有碰撞": ["这儿撞了", "zhèr zhuàng le"], "我明天再确认": ["我明天再看哈", "wǒ míng tiān zài kàn ha"], "几点结束？": ["几点完事儿？", "jǐ diǎn wán shìr?"], "可以帮我翻译一下吗？": ["帮我翻一下呗", "bāng wǒ fān yí xià bei"], "我的出入证丢了": ["我出入证丢了", "wǒ chū rù zhèng diū le"], "请戴好安全帽": ["安全帽戴上哈", "ān quán mào dài shang ha"], "请移动这根管道": ["这根管挪一下呗", "zhè gēn guǎn nuó yí xià bei"], "这里请抬高": ["这儿抬高点儿", "zhèr tái gāo diǎnr"], "这里请降低": ["这儿降一点儿", "zhèr jiàng yì diǎnr"], "请避让绕行": ["绕一下呗", "rào yí xià bei"], "碰撞已解决": ["碰撞搞定了！", "pèng zhuàng gǎo dìng le!"], "请给我最新的图纸": ["发我最新版图纸呗", "fā wǒ zuì xīn bǎn tú zhǐ bei"], "模型已更新": ["模型更新好了", "mó xíng gēng xīn hǎo le"], "以哪版图纸为准？": ["按哪版图纸来？", "àn nǎ bǎn tú zhǐ lái?"], "请现场实测一下": ["去现场量一下呗", "qù xiàn chǎng liáng yí xià bei"], "开会时一起确认": ["开会一起过一下", "kāi huì yì qǐ guò yí xià"], "请修改后再发给我": ["改完再发我哈", "gǎi wán zài fā wǒ ha"]};
 const TALK_CATS = Object.keys(PHRASES);
 function phraseList(){
   const out = [];
-  TALK_CATS.forEach(c=>PHRASES[c].forEach((p,i)=>out.push({id:'b'+c+i, cat:c, ko:p[0], zh:p[1], py:p[2]})));
+  TALK_CATS.forEach(c=>PHRASES[c].forEach((p,i)=>{ const m = CASUAL[p[1]]; out.push({id:'b'+c+i, cat:c, ko:p[0], zh:p[1], py:p[2], ca:m?m[0]:'', cpy:m?m[1]:''}); }));
   (state.phrases||[]).forEach(p=>out.push(Object.assign({custom:true}, p)));
   return out;
 }
@@ -3430,7 +3516,7 @@ function talkViewHTML(){
   let list = phraseList();
   const customCats = Array.from(new Set((state.phrases||[]).map(p=>p.cat||'우리 현장')));
   const cats = ['★'].concat(customCats.filter(c=>TALK_CATS.indexOf(c)<0), TALK_CATS);
-  if(q) list = list.filter(p=>(p.ko+' '+p.zh+' '+p.py).toLowerCase().indexOf(q)>=0);
+  if(q) list = list.filter(p=>(p.ko+' '+p.zh+' '+p.py+' '+(p.ca||'')).toLowerCase().indexOf(q)>=0);
   else if(ui.talkCat==='★') list = list.filter(p=>fav.indexOf(p.id)>=0);
   else list = list.filter(p=>p.cat===ui.talkCat);
   let h = headHTML('중국어 생활 회화', '<div class="lv-today">문장을 누르면 크게 띄워서 상대에게 보여줄 수 있어요. 🔊는 발음 듣기.</div>'
@@ -3440,7 +3526,8 @@ function talkViewHTML(){
     const today = dailyPhrases();
     h += '<div class="tk-today"><div class="tk-today-h">오늘의 문장 <span>'+esc(labelOf(todayKey()))+' · 매일 바뀌어요</span></div>'
       + today.map(p=>'<div class="tk-t" data-act="tk-show" data-id="'+esc(p.id)+'"><div class="tk-ko">'+esc(p.ko)+'</div>'
-        + '<div class="tk-zh">'+esc(p.zh)+'</div><div class="tk-py">'+esc(p.py)+'</div>'
+        + '<div class="tk-two'+(p.ca?'':' one')+'"><div class="tk-col"><span class="tk-lab">존댓말</span><div class="tk-zh">'+esc(p.zh)+'</div><div class="tk-py">'+esc(p.py||'')+'</div></div>'
+        + (p.ca?'<div class="tk-col mz" data-act="tk-show" data-id="'+esc(p.id)+'" data-v="ca"><span class="tk-lab">😎 MZ</span><div class="tk-zh">'+esc(p.ca)+'</div><div class="tk-py">'+esc(p.cpy)+'</div></div>':'')+'</div>'
         + '<div class="tk-btns"><button class="tk-b" data-act="tk-say" data-id="'+esc(p.id)+'" aria-label="발음 듣기">🔊</button>'
         + '<button class="tk-b'+(fav.indexOf(p.id)>=0?' on':'')+'" data-act="tk-fav" data-id="'+esc(p.id)+'" aria-label="즐겨찾기">'+(fav.indexOf(p.id)>=0?'★':'☆')+'</button></div></div>').join('')
       + '</div>';
@@ -3452,7 +3539,8 @@ function talkViewHTML(){
   }
   h += '<div class="tk-list">'+list.map(p=>'<div class="tk" data-act="tk-show" data-id="'+esc(p.id)+'">'
       + '<div class="tk-ko">'+esc(p.ko)+(q?'<span class="tk-cat">'+esc(p.cat)+'</span>':'')+'</div>'
-      + '<div class="tk-zh">'+esc(p.zh)+'</div><div class="tk-py">'+esc(p.py||'')+'</div>'
+      + '<div class="tk-two'+(p.ca?'':' one')+'"><div class="tk-col"><span class="tk-lab">존댓말</span><div class="tk-zh">'+esc(p.zh)+'</div><div class="tk-py">'+esc(p.py||'')+'</div></div>'
+        + (p.ca?'<div class="tk-col mz" data-act="tk-show" data-id="'+esc(p.id)+'" data-v="ca"><span class="tk-lab">😎 MZ</span><div class="tk-zh">'+esc(p.ca)+'</div><div class="tk-py">'+esc(p.cpy)+'</div></div>':'')+'</div>'
       + '<div class="tk-btns"><button class="tk-b" data-act="tk-say" data-id="'+esc(p.id)+'" aria-label="발음 듣기">🔊</button>'
       + '<button class="tk-b'+(fav.indexOf(p.id)>=0?' on':'')+'" data-act="tk-fav" data-id="'+esc(p.id)+'" aria-label="즐겨찾기">'+(fav.indexOf(p.id)>=0?'★':'☆')+'</button>'
       + (p.custom && ui.admin?'<button class="tk-b" data-act="tk-del" data-id="'+esc(p.id)+'" aria-label="삭제">✕</button>':'')+'</div>'
@@ -3461,9 +3549,12 @@ function talkViewHTML(){
 }
 function talkShowHTML(){
   const p = phraseList().find(x=>x.id===ui.talkShow); if(!p) return '';
-  return '<div class="tk-full" data-act="tk-close"><div class="tk-f-zh">'+esc(p.zh)+'</div>'
-    + (p.py?'<div class="tk-f-py">'+esc(p.py)+'</div>':'')+'<div class="tk-f-ko">'+esc(p.ko)+'</div>'
-    + '<div class="tk-f-act"><button class="btn ghost" data-act="tk-say" data-id="'+esc(p.id)+'">🔊 발음 듣기</button>'
+  const mz = !!(ui.talkMz && p.ca), zh = mz ? p.ca : p.zh, py = mz ? p.cpy : p.py;
+  return '<div class="tk-full'+(mz?' mz':'')+'" data-act="tk-close">'
+    + (p.ca ? '<div class="tk-f-sw"><button class="'+(mz?'':'on')+'" data-act="tk-mz" data-id="0">존댓말</button><button class="'+(mz?'on':'')+'" data-act="tk-mz" data-id="1">😎 MZ</button></div>' : '')
+    + '<div class="tk-f-zh">'+esc(zh)+'</div>'
+    + (py?'<div class="tk-f-py">'+esc(py)+'</div>':'')+'<div class="tk-f-ko">'+esc(p.ko)+(mz?' <span>(편한 말투)</span>':'')+'</div>'
+    + '<div class="tk-f-act"><button class="btn ghost" data-act="tk-say" data-id="'+esc(p.id)+'"'+(mz?' data-v="ca"':'')+'>🔊 발음 듣기</button>'
     + '<button class="btn" data-act="tk-close">닫기</button></div></div>';
 }
 let voicesWarm = false;
@@ -3471,12 +3562,13 @@ function warmVoices(){
   if(voicesWarm || !('speechSynthesis' in window)) return; voicesWarm = true;
   try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = ()=>speechSynthesis.getVoices(); } catch(e){}
 }
-function sayZh(id){
+function sayZh(id, v){
   const p = phraseList().find(x=>x.id===id); if(!p) return;
+  const text = (v==='ca' && p.ca) ? p.ca : p.zh;
   try {
     if(!('speechSynthesis' in window)){ flashToast('이 폰에서는 음성 듣기를 지원하지 않아요'); return; }
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(p.zh); u.lang='zh-CN'; u.rate=0.85;
+    const u = new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=0.85;
     const v = speechSynthesis.getVoices().find(v=>/zh[-_]CN|cmn/i.test(v.lang));
     if(v) u.voice = v;
     speechSynthesis.speak(u);
@@ -4487,7 +4579,7 @@ function submitLead(){
 const LOCK='<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" stroke="currentColor" stroke-width="1.6"/></svg>';
 const leadLinkHTML = () => canSeeCheck() ? '' : '<button class="lead-btn" data-act="lead-open">'+LOCK+'<span>팀장 로그인 · 보안 조회 열기</span></button>';
 
-const modalOpen = () => !!(ui.gameOpen || ui.ctForm || ui.poForm || ui.tkForm || ui.talkShow || ui.attBusy || ui.leadModal || ui.lvForm || ui.postForm || ui.nameAsk || ui.plForm || ui.roster || ui.rqForm || ui.mnZoom || ui.mnBusy);
+const modalOpen = () => !!(ui.pickConfirm || ui.gameOpen || ui.ctForm || ui.poForm || ui.tkForm || ui.talkShow || ui.attBusy || ui.leadModal || ui.lvForm || ui.postForm || ui.nameAsk || ui.plForm || ui.roster || ui.rqForm || ui.mnZoom || ui.mnBusy);
 
 /* ---- 렌더 ---- */
 function segInner(total, filled){
@@ -4617,6 +4709,7 @@ function render(){
     if(ui.postForm) html += postFormHTML();
     if(ui.plForm)   html += placeFormHTML();
     if(ui.nameAsk)  html += nameAskHTML();
+    if(ui.pickConfirm && meValid()) html += pickConfirmHTML();
     if(ui.roster)   html += rosterHTML();
     if(ui.ctForm)   html += contactFormHTML();
     if(ui.poForm)   html += pollFormHTML();
@@ -4699,13 +4792,14 @@ function render(){
           + '<p>선택한 사람의 체크만 수정할 수 있어요. 이 폰에 기억되고 나중에 바꿀 수 있어요.</p><div class="pick-grid">';
     people.forEach(p=>{ html += '<button data-act="pick-me" data-id="'+p.id+'">'+esc(p.name)+'</button>'; });
     html += '</div>';
-    const subs = people.filter(p=>subOf(p.id, todayKey()));
+    const subs = subPickList();
     if(subs.length){
-      html += '<h2 style="margin-top:18px;">대리자이신가요?</h2><p>대신 체크할 팀장을 고르세요. 휴가가 끝나면 자동으로 풀려요.</p><div class="pick-grid">'
-            + subs.map(p=>'<button data-act="pick-me" data-id="sub:'+p.id+'">'+esc(subOf(p.id, todayKey()))+'<small class="nm-sub">'+esc(p.name)+' 대리</small></button>').join('')
+      html += '<h2 style="margin-top:18px;">대리자이신가요?</h2><p><b>본인 이름</b>을 고르세요. 팀장 이름을 고르면 투표·축하 같은 기록이 팀장 이름으로 남아요.</p><div class="pick-grid">'
+            + subs.map(x=>'<button data-act="pick-sub" data-id="'+esc(x.pid)+'" data-n="'+esc(x.name)+'">'+esc(x.name)+'<small class="nm-sub">'+esc(x.lead)+' 대리</small></button>').join('')
             + '</div>';
     }
     html += '</div>';
+    if(ui.pickConfirm) html += pickConfirmHTML();
     if(pinModal) html += pinModalHTML();
     const ky = window.scrollY || document.documentElement.scrollTop || 0;
     app.innerHTML = html;
@@ -4983,8 +5077,15 @@ app.addEventListener('click', e=>{
     }
     case 'expand': ui.expanded[id]=!ui.expanded[id]; render(); break;
     case 'reorder': ui.reorder=!ui.reorder; render(); break;
-    case 'pick-me': saveMe(id); render(); break;
-    case 'change-me': ME=null; store.del('cl_me'); render(); break;
+    case 'pick-me':
+      if(id.indexOf('sub:')!==0 && fixedSubs(id).length && !ui.pickConfirm){ ui.pickConfirm = id; render(); break; }
+      saveMe(id); ui.pickConfirm=null; if(id.indexOf('sub:')!==0) store.del('cl_subme'); render(); break;
+    case 'pc-lead': saveMe(id); store.del('cl_subme'); ui.pickConfirm=null; render(); break;
+    case 'pick-sub': { const nm = el.getAttribute('data-n'); pickSub(id, nm); flashToast(nm+'님, '+((personOf(id)||{}).name||'')+' 팀장 대리로 설정했어요'); render(); break; }
+    case 'pc-cancel': ui.pickConfirm=null; render(); break;
+    case 'pc-bg': if(e.target===el){ ui.pickConfirm=null; render(); } break;
+    case 'me-sub': ui.pickConfirm = ME; render(); break;
+    case 'change-me': ME=null; store.del('cl_me'); store.del('cl_subme'); render(); break;
     case 'day': ui.date = shiftKey(ui.date, parseInt(el.getAttribute('data-dir'),10)); ensureArchive(ui.date); render(); break;
     case 'archive-now': archiveOld(true); break;
     case 'go-today': ui.date = todayKey(); ui.slot = autoSlot(); render(); break;
@@ -5225,9 +5326,10 @@ app.addEventListener('click', e=>{
     case 'sj-cancel': ui.sjEdit=false; render(); break;
     case 'sj-del': if(confirm('이 폰에 저장된 생년월일을 지울까요?')){ store.del('cl_saju'); ui.sjEdit=false; render(); } break;
     case 'tk-cat': ui.talkCat=id; render(); break;
-    case 'tk-show': { ui.talkShow=id; const old=document.querySelector('.tk-full'); if(old) old.remove(); app.insertAdjacentHTML('beforeend', talkShowHTML()); break; }
+    case 'tk-show': { ui.talkShow=id; ui.talkMz = el.getAttribute('data-v')==='ca'; const old=document.querySelector('.tk-full'); if(old) old.remove(); app.insertAdjacentHTML('beforeend', talkShowHTML()); break; }
     case 'tk-close': if(e.target===el || el.tagName==='BUTTON'){ ui.talkShow=null; const o=document.querySelector('.tk-full'); if(o) o.remove(); } break;
-    case 'tk-say': sayZh(id); break;
+    case 'tk-say': sayZh(id, el.getAttribute('data-v')); break;
+    case 'tk-mz': { ui.talkMz = id==='1'; const old=document.querySelector('.tk-full'); if(old) old.remove(); app.insertAdjacentHTML('beforeend', talkShowHTML()); break; }
     case 'tk-fav': {
       const a=localSet('cl_fav'); const i=a.indexOf(id); const on = i<0; if(on) a.push(id); else a.splice(i,1);
       store.set('cl_fav', JSON.stringify(a.slice(-200)));
